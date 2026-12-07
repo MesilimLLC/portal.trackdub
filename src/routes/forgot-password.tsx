@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
-import { authService } from "../lib/auth";
+import { authService, authFailureMessage } from "../lib/auth";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -35,12 +35,12 @@ function ForgotPasswordPage() {
 
     if (!res.ok) {
       setStatus("error");
-      setMessage(res.message || "Could not send reset email. Please try again.");
+      setMessage(authFailureMessage(res));
       return;
     }
     // Always show a generic success state to avoid leaking account existence.
     setStatus("sent");
-    setMessage("If that email is registered, a reset link has been sent.");
+    setMessage("If that email is registered, a reset code has been sent.");
   }
 
   return (
@@ -48,13 +48,18 @@ function ForgotPasswordPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl">Forgot password</CardTitle>
-          <CardDescription>We'll email you a reset link.</CardDescription>
+          <CardDescription>We'll email you a reset code.</CardDescription>
         </CardHeader>
         <CardContent>
           {status === "sent" ? (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">{message}</p>
-              <a href="/login" className="text-sm underline underline-offset-4">
+              <p role="status" className="text-sm text-muted-foreground">
+                {message}
+              </p>
+              <a href={`/reset-password?email=${encodeURIComponent(email.trim())}`} className="text-sm underline underline-offset-4">
+                Enter your code
+              </a>
+              <a href="/login" className="block text-sm underline underline-offset-4">
                 Back to sign in
               </a>
             </div>
@@ -72,13 +77,11 @@ function ForgotPasswordPage() {
                   disabled={status === "submitting"}
                 />
               </div>
-              {status === "error" && message && (
-                <p role="alert" className="text-sm text-destructive">
-                  {message}
-                </p>
-              )}
+              <div role="alert" aria-live="polite" className="text-sm text-destructive">
+                {status === "error" ? message : null}
+              </div>
               <Button type="submit" className="w-full" disabled={status === "submitting"}>
-                {status === "submitting" ? "Sending…" : "Send reset link"}
+                {status === "submitting" ? "Sending…" : "Send reset code"}
               </Button>
               <a href="/login" className="block text-center text-sm text-muted-foreground hover:text-foreground">
                 Back to sign in

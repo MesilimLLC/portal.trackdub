@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { API_BASE_URL } from "@/lib/config";
 import { notifyUnauthorized } from "@/lib/auth/ensure-session";
+import { getAccessToken } from "@/lib/auth/access-token";
+import { AccessDeniedError } from "./access-denied";
+
+export { AccessDeniedError } from "./access-denied";
 
 const errorEnvelopeSchema = z.object({
   error: z.object({
@@ -57,6 +61,58 @@ export async function apiJson<T>(
     );
   }
 
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ApiRequestError("API returned an invalid response", 502, "INVALID_RESPONSE");
+  }
+  return parsed.data;
+}
+
+const ADMIN_PATH = /^\/api\/(users|licenses|keys)(\/|\?|$)/;
+
+/**
+ * Typed JSON fetch for Legacy_API ADMIN endpoints only. Sends the Cognito
+ * access token as a Bearer header; 401/403 throw `AccessDeniedError` with a
+ * generic message (no server detail).
+ */
+export async function adminApiJson<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  init: RequestInit = {},
+): Promise<T> {
+  if (!ADMIN_PATH.test(path)) {
+    throw new ApiRequestError("Not an admin endpoint", 0, "INVALID_PATH");
+  }
+  const token = await getAccessToken();
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      credentials: "omit",
+      signal: init.signal ?? AbortSignal.timeout(30_000),
+      headers,
+    });
+  } catch (error) {
+    const timeout = error instanceof DOMException && error.name === "TimeoutError";
+    throw new ApiRequestError(
+      timeout ? "Request timed out. Retry shortly." : "Network request failed",
+      0,
+      timeout ? "TIMEOUT" : "NETWORK_ERROR",
+    );
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) notifyUnauthorized();
+    throw new AccessDeniedError(response.status);
+  }
+  const raw: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiRequestError(`Request failed (${response.status})`, response.status);
+  }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     throw new ApiRequestError("API returned an invalid response", 502, "INVALID_RESPONSE");

@@ -1,9 +1,20 @@
-import { authClient, type AuthClientResult } from "./auth-client";
+import {
+  confirmResetPassword,
+  confirmSignUp,
+  fetchAuthSession,
+  getCurrentUser,
+  resendSignUpCode,
+  resetPassword,
+  signIn,
+  signInWithRedirect,
+  signOut,
+  signUp,
+} from "aws-amplify/auth";
+import "../amplify";
+import { isNetworkError, mapAuthError, type MappedAuthError } from "./auth-errors";
 
-/**
- * Session shape returned by GET /api/auth/session.
- * Adjust field names to match the Worker's Better Auth response.
- */
+export const ADMIN_GROUP = "admin";
+
 export type SessionUser = {
   id: string;
   email: string;
@@ -14,10 +25,24 @@ export type SessionUser = {
 
 export type Session = {
   user: SessionUser;
+  /** Cognito groups from the access token claim `cognito:groups`. */
+  groups: string[];
+  isAdmin: boolean;
   expiresAt?: string;
 };
 
-export type AuthResult<T> = AuthClientResult<T>;
+export type AuthResult<T> =
+  | { ok: true; status: number; data: T }
+  | {
+    ok: false;
+    status: number;
+    code?: string;
+    message: string;
+    kind?: MappedAuthError["kind"];
+    reason?: MappedAuthError["reason"];
+  };
+
+export type SocialProvider = "Google" | "Microsoft" | "Apple";
 
 export class SessionTransientError extends Error {
   constructor(message: string) {
@@ -26,37 +51,149 @@ export class SessionTransientError extends Error {
   }
 }
 
+function fail<T>(error: unknown): AuthResult<T> {
+  const m = mapAuthError(error);
+  return {
+    ok: false,
+    status: m.status,
+    code: m.code,
+    message: m.message,
+    kind: m.kind,
+    reason: m.reason,
+  };
+}
+
+function ok<T>(data: T, status = 200): AuthResult<T> {
+  return { ok: true, status, data };
+}
+
+async function guarded<T>(fn: () => Promise<T>): Promise<AuthResult<T>> {
+  try {
+    return ok(await fn());
+  } catch (error) {
+    return fail<T>(error);
+  }
+}
+
+function groupsFromClaim(claim: unknown): string[] {
+  return Array.isArray(claim) ? claim.filter((g): g is string => typeof g === "string") : [];
+}
+
 export const authService = {
   /** Returns the current session, or `null` when unauthenticated. */
-  async getSession(signal?: AbortSignal): Promise<Session | null> {
-    const res = await authClient.get<Session | null>("/api/auth/session", { signal });
-    if (!res.ok) {
-      // 401/403 are expected "no session" — surface as null.
-      if (res.status === 401 || res.status === 403) return null;
-      throw new SessionTransientError(
-        res.status === 0
-          ? "Network error while checking session"
-          : `Session check failed (${res.status})`,
-      );
+  async getSession(_signal?: AbortSignal): Promise<Session | null> {
+    let tokens;
+    try {
+      ({ tokens } = await fetchAuthSession());
+    } catch (error) {
+      if (isNetworkError(error)) throw new SessionTransientError("Network error while checking session");
+      const name = (error as { name?: string } | null)?.name;
+      // Expired/revoked refresh token or signed out: no session.
+      if (name === "NotAuthorizedException" || name === "UserUnAuthenticatedException") return null;
+      throw new SessionTransientError("Session check failed");
     }
-    // Better Auth returns `null` or an empty body when no session.
-    if (!res.data || !("user" in res.data)) return null;
-    return res.data;
+    if (!tokens?.accessToken) return null;
+    let userId: string;
+    try {
+      userId = (await getCurrentUser()).userId;
+    } catch (error) {
+      if (isNetworkError(error)) throw new SessionTransientError("Network error while checking session");
+      return null;
+    }
+    const idPayload = tokens.idToken?.payload ?? {};
+    const groups = groupsFromClaim(tokens.accessToken.payload["cognito:groups"]);
+    const exp = tokens.accessToken.payload.exp;
+    return {
+      user: {
+        id: userId,
+        email: typeof idPayload.email === "string" ? idPayload.email : "",
+        name: typeof idPayload.name === "string" ? idPayload.name : null,
+        emailVerified: idPayload.email_verified === true || idPayload.email_verified === "true",
+      },
+      groups,
+      isAdmin: groups.includes(ADMIN_GROUP),
+      expiresAt: typeof exp === "number" ? new Date(exp * 1000).toISOString() : undefined,
+    };
   },
 
   signIn(input: { email: string; password: string }) {
-    return authClient.post<{ user: SessionUser }>("/api/auth/sign-in/email", input);
+    return guarded(async () => {
+      try {
+        const res = await signIn({ username: input.email, password: input.password });
+        if (!res.isSignedIn) {
+          // Any unfinished step (unconfirmed, new password, MFA) is not a usable session.
+          const e = new Error("incomplete sign-in");
+          e.name = "NotAuthorizedException";
+          throw e;
+        }
+      } catch (error) {
+        if ((error as { name?: string })?.name === "UserAlreadyAuthenticatedException") return {};
+        throw error;
+      }
+      return {};
+    });
+  },
+
+  signInWithProvider(provider: SocialProvider) {
+    return guarded(() =>
+      signInWithRedirect({
+        provider: provider === "Microsoft" ? { custom: "Microsoft" } : provider,
+      }),
+    );
+  },
+
+  signUp(input: { email: string; password: string }) {
+    return guarded(async () => {
+      const res = await signUp({
+        username: input.email,
+        password: input.password,
+        options: { userAttributes: { email: input.email } },
+      });
+      return { nextStep: res.nextStep.signUpStep };
+    });
+  },
+
+  confirmSignUp(input: { email: string; code: string }) {
+    return guarded(async () => {
+      await confirmSignUp({ username: input.email, confirmationCode: input.code });
+      return {};
+    });
+  },
+
+  resendSignUpCode(input: { email: string }) {
+    return guarded(async () => {
+      await resendSignUpCode({ username: input.email });
+      return {};
+    });
   },
 
   signOut() {
-    return authClient.post<{ ok: true }>("/api/auth/sign-out");
+    return guarded(async () => {
+      await signOut();
+      return { ok: true as const };
+    });
   },
 
   forgotPassword(input: { email: string; redirectTo?: string }) {
-    return authClient.post<{ ok: true }>("/api/auth/forget-password", input);
+    return guarded(async () => {
+      try {
+        await resetPassword({ username: input.email });
+      } catch (error) {
+        // Never reveal whether the account exists.
+        if ((error as { name?: string })?.name !== "UserNotFoundException") throw error;
+      }
+      return { ok: true as const };
+    });
   },
 
-  resetPassword(input: { token: string; newPassword: string }) {
-    return authClient.post<{ ok: true }>("/api/auth/reset-password", input);
+  resetPassword(input: { email: string; code: string; newPassword: string }) {
+    return guarded(async () => {
+      await confirmResetPassword({
+        username: input.email,
+        confirmationCode: input.code,
+        newPassword: input.newPassword,
+      });
+      return { ok: true as const };
+    });
   },
 };

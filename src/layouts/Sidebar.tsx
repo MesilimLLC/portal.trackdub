@@ -1,16 +1,26 @@
 import { NavLink } from "@/lib/router-compat";
+import { useAuth } from "@/lib/auth";
+import { visibleNavigation } from "@/lib/auth/guards";
 
 const SIDEBAR_BG = "#1c1c1a";
 const ACCENT = "#c17f3a";
 
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: DashboardIcon },
-  { name: "Jobs", href: "/jobs", icon: JobsIcon },
-  { name: "Billing", href: "/billing", icon: BillingIcon },
-  { name: "Settings", href: "/settings", icon: SettingsIcon },
-];
+const navigation: {
+  name: string;
+  href: string;
+  icon: typeof DashboardIcon;
+  adminOnly?: boolean;
+}[] = [
+    { name: "Dashboard", href: "/dashboard", icon: DashboardIcon },
+    { name: "Jobs", href: "/jobs", icon: JobsIcon },
+    { name: "Billing", href: "/billing", icon: BillingIcon },
+    { name: "Settings", href: "/settings", icon: SettingsIcon },
+    { name: "Admin", href: "/admin", icon: SettingsIcon, adminOnly: true },
+  ];
 
 export function Sidebar() {
+  const { session } = useAuth();
+  const items = visibleNavigation(navigation, session?.isAdmin === true);
   return (
     <aside
       className="flex h-full w-52 flex-col"
@@ -26,13 +36,12 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 py-3" aria-label="Main navigation">
-        {navigation.map((item) => (
+        {items.map((item) => (
           <NavLink
             key={item.name}
             to={item.href}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-5 py-2.5 text-[13px] font-medium transition-colors ${
-                isActive ? "active-nav" : ""
+              `flex items-center gap-3 px-5 py-2.5 text-[13px] font-medium transition-colors ${isActive ? "active-nav" : ""
               }`
             }
             style={({ isActive }) => ({

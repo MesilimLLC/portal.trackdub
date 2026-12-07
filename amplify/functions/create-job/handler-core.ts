@@ -1,0 +1,151 @@
+import { admit, type AdmissionReason } from '../../shared/admission';
+import { resolvePreset, type LanguagePair } from '../../shared/catalog';
+import { buildJobMessage, createJobRequestSchema } from '../../shared/jobMessage';
+import { applyEvent, isTerminal } from '../../shared/jobState';
+import type {
+  ClockPort,
+  IdempotencyPort,
+  JobQueuePort,
+  JobRow,
+  JobStorePort,
+  UploadStorePort,
+} from '../../shared/ports';
+import { QueueRejectedError } from '../../shared/ports/jobQueue';
+import { userSafeMessage } from '../../shared/sanitize';
+import { ownsUploadKey, uploadKey } from '../../shared/upload';
+
+/** Reads the data createJob needs besides jobs: catalog, app config, entitlement. */
+export interface CreateJobConfigPort {
+  listLanguagePairs(): Promise<LanguagePair[]>;
+  getAppConfig(): Promise<{
+    limits: { maxActive: number; maxPerDay: number };
+    billingEnabled: boolean;
+  }>;
+  getEntitlement(ownerSub: string): Promise<{ allowsJobs: boolean; plan: string } | undefined>;
+}
+
+export type CreateJobDeps = {
+  jobs: JobStorePort;
+  idempotency: IdempotencyPort;
+  uploads: UploadStorePort;
+  queue: JobQueuePort;
+  config: CreateJobConfigPort;
+  clock: ClockPort;
+  newId: () => string;
+};
+
+export type Caller = { sub: string; emailVerified: boolean };
+
+export type CreateJobError =
+  | { code: 'validation'; message: string }
+  | { code: 'upload_not_found'; message: string }
+  | { code: 'idempotency_unresolved'; message: string }
+  | { code: 'admission'; reason: AdmissionReason; plan?: string; message: string };
+
+export type CreateJobResult = { ok: true; job: JobRow } | { ok: false; error: CreateJobError };
+
+const QUEUE_FAILURE_REASON = 'The job could not be queued. Please try again.';
+
+const fail = (error: CreateJobError): CreateJobResult => ({ ok: false, error });
+
+function sameUtcDay(a: Date, b: Date): boolean {
+  return a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
+}
+
+export async function createJob(
+  rawRequest: unknown,
+  caller: Caller,
+  deps: CreateJobDeps,
+): Promise<CreateJobResult> {
+  const parsed = createJobRequestSchema.safeParse(rawRequest);
+  if (!parsed.success) {
+    return fail({ code: 'validation', message: 'Invalid createJob request.' });
+  }
+  const req = parsed.data;
+
+  // Idempotency first (Req 5.5, 5.9): a reused key returns the original job
+  // unchanged, whatever the other parameters are. Nothing else runs.
+  const jobId = deps.newId();
+  const idem = await deps.idempotency.createIfAbsent(caller.sub, req.idempotencyKey, jobId);
+  if (!idem.created) {
+    const original = await deps.jobs.get(idem.jobId);
+    if (original && original.ownerSub === caller.sub) return { ok: true, job: original };
+    return fail({
+      code: 'idempotency_unresolved',
+      message: 'This idempotency key was already used. Retry shortly or use a new key.',
+    });
+  }
+
+  const pairs = await deps.config.listLanguagePairs();
+  const pair = resolvePreset(pairs, req.source, req.target);
+  if (!pair) {
+    return fail({
+      code: 'validation',
+      message: `Unsupported language pair: ${req.source} to ${req.target}.`,
+    });
+  }
+
+  const inputKey = uploadKey(caller.sub, req.uploadId);
+  const head = ownsUploadKey(caller.sub, inputKey)
+    ? await deps.uploads.headObject(inputKey)
+    : { exists: false };
+  if (!head.exists) {
+    return fail({ code: 'upload_not_found', message: 'The uploaded video was not found.' });
+  }
+
+  const now = deps.clock.now();
+  const [appConfig, owned, entitlement] = await Promise.all([
+    deps.config.getAppConfig(),
+    deps.jobs.queryByOwner(caller.sub),
+    deps.config.getEntitlement(caller.sub),
+  ]);
+  const decision = admit({
+    emailVerified: caller.emailVerified,
+    active: owned.filter((j) => !isTerminal(j.status)).length,
+    createdToday: owned.filter((j) => sameUtcDay(j.createdAt, now)).length,
+    limits: appConfig.limits,
+    billing: { enabled: appConfig.billingEnabled, ...(entitlement ? { entitlement } : {}) },
+  });
+  if (!decision.allow) {
+    return fail({
+      code: 'admission',
+      reason: decision.reason,
+      ...(decision.plan ? { plan: decision.plan } : {}),
+      message: `Job not admitted: ${decision.reason}.`,
+    });
+  }
+
+  const job: JobRow = {
+    id: jobId,
+    ownerSub: caller.sub,
+    source: pair.source,
+    target: pair.target,
+    preset: pair.preset,
+    status: 'queued',
+    failedByTimeout: false,
+    uploadKey: inputKey,
+    queuedAt: now,
+    artifacts: [],
+    createdAt: now,
+  };
+  await deps.jobs.create(job);
+
+  try {
+    await deps.queue.send(buildJobMessage(job, pair));
+  } catch (e) {
+    if (!(e instanceof QueueRejectedError)) throw e;
+    // Never leave the row queued (Req 5.6). The job was never enqueued, so the
+    // transition is the one from the pre-enqueue state.
+    const t = applyEvent({ status: 'uploading', failedByTimeout: false }, 'enqueue_failed');
+    const status = t.ok ? t.next.status : 'failed';
+    const upd = await deps.jobs.update(jobId, 'queued', {
+      status,
+      failureReason: userSafeMessage(QUEUE_FAILURE_REASON),
+      finishedAt: deps.clock.now(),
+    });
+    return { ok: true, job: upd.ok ? upd.job : { ...job, status } };
+  }
+
+  const upd = await deps.jobs.update(jobId, 'queued', { enqueuedAt: deps.clock.now() });
+  return { ok: true, job: upd.ok ? upd.job : ((await deps.jobs.get(jobId)) ?? job) };
+}

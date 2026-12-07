@@ -43,3 +43,8 @@ dist-ssr
 !/.qoder/repowiki/en/content
 /.qoder/repowiki/knowledge/*
 !/.qoder/repowiki/knowledge/en
+
+# Amplify
+amplify_outputs.json
+amplify_outputs*.json
+.amplify/

@@ -1,14 +1,15 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AppLayout } from "@/layouts/AppLayout";
+import { decideAccess } from "@/lib/auth/guards";
 
 /**
  * Portal auth gate + shell. Awaits the memoized session before deciding.
  *
  * The Cloudflare Worker at api.trackdub.com is the authorization boundary
  * for every protected endpoint. This guard is UX only: redirect users to
- * /login when there is no session, and preserve the target URL so they
- * land back after signing in. When authenticated, render the portal shell
- * (sidebar + header) with the matched child route inside its <Outlet />.
+ * /login when there is no session, and preserve a safe same-origin target
+ * so they land back after signing in. When authenticated, render the portal
+ * shell (sidebar + header) with the matched child route inside its <Outlet />.
  */
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -17,13 +18,13 @@ export const Route = createFileRoute("/_authenticated")({
     try {
       session = await context.auth.ensureSession();
     } catch {
-      /* Render shell; AuthProvider shows retryable outage. */
+      // Transient outage: do not treat as signed out. Render the shell;
+      // AuthProvider shows a retryable banner and the API still enforces auth.
+      return;
     }
-    if (!session?.user) {
-      throw redirect({
-        to: "/login",
-        search: { redirect: location.href },
-      });
+    const decision = decideAccess(session, location);
+    if (decision.kind === "login") {
+      throw redirect({ to: "/login", search: { redirect: decision.redirect } });
     }
   },
   component: AppLayout,

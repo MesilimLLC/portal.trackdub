@@ -116,7 +116,7 @@ The existing `vite.sites.config.ts` build already produces a static SPA in `dist
 | Path | Purpose |
 | --- | --- |
 | `amplify/backend.ts` | `defineBackend`, IAM grants, guest-access disable override, outputs |
-| `amplify/auth/resource.ts` | Email sign-in, Google, Apple, Microsoft (OIDC), `admin` group, 12-char password policy, triggers |
+| `amplify/auth/resource.ts` | Email sign-in, Google, Microsoft (OIDC); Apple deferred, `admin` group, 12-char password policy, triggers |
 | `amplify/auth/pre-sign-up/` | Calls `decideSignup`; links federated identity to an existing account; consumes the Invitation |
 | `amplify/auth/post-confirmation/` | Creates `UserProfile` |
 | `amplify/data/resource.ts` | Models and custom mutations/queries |

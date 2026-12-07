@@ -8,8 +8,57 @@ import {
   languagesSchema,
 } from "../src/api/runtime";
 import { cancelJob, mapJob } from "../src/api/hooks/useJobs";
+import { z } from "zod";
+import { adminApiJson, AccessDeniedError } from "../src/api/runtime";
+import { adminApi } from "../src/api/client";
+
+vi.mock("../src/lib/auth/access-token", () => ({
+  getAccessToken: vi.fn().mockResolvedValue("cognito-access-token"),
+}));
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("Legacy_API admin client", () => {
+  const schema = z.object({ ok: z.boolean() });
+
+  it("sends a Cognito Bearer token without cookies", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(adminApiJson("/api/users", schema)).resolves.toEqual({ ok: true });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer cognito-access-token");
+    expect(init.credentials).toBe("omit");
+  });
+
+  it.each([401, 403])("maps %i to a generic AccessDeniedError without server detail", async (status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: "secret stack detail" } }), { status }),
+      ),
+    );
+    const error = await adminApiJson("/api/licenses", schema).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AccessDeniedError);
+    expect((error as Error).message).not.toContain("secret");
+    expect((error as AccessDeniedError).status).toBe(status);
+  });
+
+  it("rejects non-admin paths", async () => {
+    await expect(adminApiJson("/api/dubs", schema)).rejects.toMatchObject({ code: "INVALID_PATH" });
+  });
+
+  it("typed client adds Bearer and throws AccessDeniedError on 403", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response('{"error":"detail"}', { status: 403 }));
+    await expect(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (adminApi as any).GET("/api/keys", { fetch: fetchMock }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    const req = fetchMock.mock.calls[0][0] as Request;
+    expect(req.headers.get("Authorization")).toBe("Bearer cognito-access-token");
+  });
+});
 
 const validJob = {
   id: "job-1",

@@ -8,161 +8,161 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
 
 ## Tasks
 
-- [ ] 1. Scaffold the Amplify backend and test tooling
-  - [-] 1.1 Add the Amplify Gen2 backend skeleton
+- [x] 1. Scaffold the Amplify backend and test tooling
+  - [x] 1.1 Add the Amplify Gen2 backend skeleton
     - Add `@aws-amplify/backend`, `@aws-amplify/backend-cli`, `aws-cdk-lib`, `constructs`, `aws-amplify` and `@aws-sdk/*` clients (SQS, S3, SES, S3 presigner) with Bun
     - Create `amplify/backend.ts`, empty `auth`, `data`, `storage` resources, and `amplify/shared/`
     - Add `amplify_outputs.json` to `.gitignore`; add `amplify/tsconfig.json`
     - _Requirements: 1.1, 1.2_
-  - [~] 1.2 Configure test tooling for the shared modules
+  - [x] 1.2 Configure test tooling for the shared modules
     - Add `fast-check`; extend `vitest.config.ts` to include `amplify/**/*.test.ts`
     - Add a shared test helper for 100-iteration property runs and in-memory fakes
     - _Requirements: 1.1_
 
-- [ ] 2. Implement the pure rule modules in `amplify/shared/`
-  - [~] 2.1 Implement `signup.ts` and `invitation.ts`
+- [x] 2. Implement the pure rule modules in `amplify/shared/`
+  - [x] 2.1 Implement `signup.ts` and `invitation.ts`
     - `decideSignup`, `invitationState`, `canRevoke`; seven-day expiry; email normalization
     - _Requirements: 2.4, 2.5, 2.6, 2.10, 12.3, 12.4, 12.5, 12.8_
-  - [~] 2.2 Write property test for sign-up decision
+  - [x] 2.2 Write property test for sign-up decision
     - **Property 1: Sign-up decision**
     - **Validates: Requirements 2.4, 2.5, 2.6, 2.10, 12.3, 12.5**
-  - [~] 2.3 Write property test for invitation lifecycle
+  - [x] 2.3 Write property test for invitation lifecycle
     - **Property 2: Invitation lifecycle**
     - **Validates: Requirements 12.3, 12.4, 12.8**
-  - [~] 2.4 Implement `authz.ts` and `upload.ts`
+  - [x] 2.4 Implement `authz.ts` and `upload.ts`
     - `authorizeJobAccess`, `validateUpload` (MP4, > 0 bytes, ≤ 1 GiB), `uploadKey`, `ownsUploadKey`
     - _Requirements: 3.2, 3.3, 4.1, 4.2, 5.7, 9.3_
-  - [~] 2.5 Write property test for job ownership authorization
+  - [x] 2.5 Write property test for job ownership authorization
     - **Property 3: Job ownership authorization**
     - **Validates: Requirements 3.2, 3.3, 9.3**
-  - [~] 2.6 Write property test for upload validation
+  - [x] 2.6 Write property test for upload validation
     - **Property 4: Upload validation**
     - **Validates: Requirements 4.1, 4.2**
-  - [~] 2.7 Implement `catalog.ts` and `jobMessage.ts`
+  - [x] 2.7 Implement `catalog.ts` and `jobMessage.ts`
     - `validateCatalog`, `targetsFor`, `sourcesOf`, `resolvePreset`, `buildJobMessage` with a fixed key set and a strict request schema (zod) that rejects unknown fields
     - _Requirements: 5.3, 5.4, 5.8, 6.2, 6.3, 6.6_
-  - [~] 2.8 Write property test for queue message shape
+  - [x] 2.8 Write property test for queue message shape
     - **Property 5: Queue message shape**
     - **Validates: Requirements 5.3, 5.4**
-  - [~] 2.9 Write property test for catalog invariant
+  - [x] 2.9 Write property test for catalog invariant
     - **Property 10: Catalog invariant**
     - **Validates: Requirements 6.2**
-  - [~] 2.10 Write property test for catalog-driven selectors
+  - [x] 2.10 Write property test for catalog-driven selectors
     - **Property 11: Catalog-driven selectors**
     - **Validates: Requirements 5.1, 6.3, 6.6**
-  - [~] 2.11 Implement `jobState.ts` and `ui-rules.ts`
+  - [x] 2.11 Implement `jobState.ts` and `ui-rules.ts`
     - `applyEvent` over `{status, failedByTimeout}` (late worker events replace a timeout failure), `isTerminal`, `evaluateDeadline`, `downloadActionsVisible`, `sortJobsNewestFirst`
     - _Requirements: 7.1, 7.3, 7.7, 7.9, 8.1, 8.2, 8.3, 8.4, 9.5, 9.6_
-  - [~] 2.12 Write property test for job list ordering
+  - [x] 2.12 Write property test for job list ordering
     - **Property 12: Job list ordering**
     - **Validates: Requirements 7.1**
-  - [~] 2.13 Write property test for the job status state machine
+  - [x] 2.13 Write property test for the job status state machine
     - **Property 13: Job status state machine**
     - **Validates: Requirements 7.3, 7.9, 8.1, 8.2, 8.3, 8.4**
-  - [~] 2.14 Write property test for deadline evaluation
+  - [x] 2.14 Write property test for deadline evaluation
     - **Property 15: Deadline evaluation**
     - **Validates: Requirements 7.7**
-  - [~] 2.15 Write property test for download actions visibility
+  - [x] 2.15 Write property test for download actions visibility
     - **Property 16: Download actions visibility**
     - **Validates: Requirements 9.5, 9.6**
-  - [~] 2.16 Implement `sanitize.ts`
+  - [x] 2.16 Implement `sanitize.ts`
     - `userSafeMessage` and `redactForLog`
     - _Requirements: 7.6, 15.2_
-  - [~] 2.17 Write property test for safe strings
+  - [x] 2.17 Write property test for safe strings
     - **Property 14: Safe strings**
     - **Validates: Requirements 7.6, 15.2**
-  - [~] 2.18 Implement `admission.ts`
+  - [x] 2.18 Implement `admission.ts`
     - `admit` covering email verification, active limit, daily limit and the billing-flag entitlement rule
     - _Requirements: 2.8, 13.1, 13.2, 15.3, 15.4, 15.5, 15.6_
-  - [~] 2.19 Write property test for admission control
+  - [x] 2.19 Write property test for admission control
     - **Property 17: Admission control**
     - **Validates: Requirements 2.8, 13.1, 13.2, 15.3, 15.4, 15.5, 15.6**
-  - [~] 2.20 Implement `billing.ts`
+  - [x] 2.20 Implement `billing.ts`
     - `verifyStripeSignature`, `reduceEntitlement`, `checkoutPriceAllowed`
     - _Requirements: 13.4, 13.6, 13.7, 13.8, 13.9_
-  - [~] 2.21 Write property test for checkout price allowlist
+  - [x] 2.21 Write property test for checkout price allowlist
     - **Property 19: Checkout price allowlist**
     - **Validates: Requirements 13.4**
-  - [~] 2.22 Write property test for webhook signature verification
+  - [x] 2.22 Write property test for webhook signature verification
     - **Property 20: Webhook signature verification**
     - **Validates: Requirements 13.6, 13.7**
-  - [~] 2.23 Write property test for webhook idempotence and entitlement reduction
+  - [x] 2.23 Write property test for webhook idempotence and entitlement reduction
     - **Property 21: Webhook idempotence and entitlement reduction**
     - **Validates: Requirements 13.8, 13.9**
 
-- [~] 3. Checkpoint - pure modules
+- [x] 3. Checkpoint - pure modules
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Implement authentication
-  - [~] 4.1 Define the auth resource
-    - Email sign-in, Google and Apple providers, Microsoft through the OIDC provider entry (verify the issuer URL works with Cognito; fall back to a CDK `CfnUserPoolIdentityProvider` override), `admin` group, 12-character password policy, `PreventUserExistenceErrors`, secrets via `secret()`
+- [x] 4. Implement authentication
+  - [x] 4.1 Define the auth resource
+    - Email sign-in, Google provider (Apple deferred), Microsoft through the OIDC provider entry (verify the issuer URL works with Cognito; fall back to a CDK `CfnUserPoolIdentityProvider` override), `admin` group, 12-character password policy, `PreventUserExistenceErrors`, secrets via `secret()`
     - _Requirements: 1.4, 2.1, 2.2, 2.3, 2.14, 3.1_
-  - [~] 4.2 Implement the pre-sign-up trigger
+  - [x] 4.2 Implement the pre-sign-up trigger
     - Read `AppConfig` and the matching `Invitation`; call `decideSignup`; consume the Invitation on success; link a federated identity to an existing account with the same verified email; deny with the decision's reason
     - Register the trigger in `defineAuth`
     - _Requirements: 2.4, 2.5, 2.6, 2.9, 2.10, 12.3_
-  - [~] 4.3 Implement the post-confirmation trigger
+  - [x] 4.3 Implement the post-confirmation trigger
     - Create the `UserProfile` row
     - _Requirements: 2.8_
-  - [~] 4.4 Harden `backend.ts`
+  - [x] 4.4 Harden `backend.ts`
     - Disable unauthenticated identities; scope every grant to a named resource ARN; define Portal-origin callback and logout URLs per environment
     - _Requirements: 1.5, 3.5, 3.7_
 
-- [ ] 5. Implement data and storage
-  - [~] 5.1 Define data models and authorization
+- [x] 5. Implement data and storage
+  - [x] 5.1 Define data models and authorization
     - Models: `Job`, `Idempotency`, `Invitation`, `UserProfile`, `LanguagePair`, `AppConfig`, `Entitlement`, `UsageRecord`, `StripeEvent`
     - Owner-only reads and subscriptions on `Job`; Lambda-only writes via `allow.resource`; admin-group reads on `Invitation`; no guest rules
     - _Requirements: 3.2, 3.3, 3.5, 6.1, 7.9_
-  - [~] 5.2 Seed launch configuration
+  - [x] 5.2 Seed launch configuration
     - Seed `LanguagePair` rows `en→es` (`poc-server-v1`) and `en→zh` (`poc-server-zh-v1`) as `qualified`; seed `AppConfig` with `signupMode: invite_only`, billing disabled, job limits and deadlines
     - _Requirements: 6.4, 12.6, 13.1_
-  - [~] 5.3 Define the storage resource
+  - [x] 5.3 Define the storage resource
     - Private bucket, block public access, SSE, versioning, CORS limited to the environment's Portal origin
     - _Requirements: 4.6, 11.4_
 
-- [ ] 6. Implement the job flow functions
-  - [~] 6.1 Define the ports, fakes and adapters
+- [x] 6. Implement the job flow functions
+  - [x] 6.1 Define the ports, fakes and adapters
     - `JobQueuePort` (SQS `SendMessage` on one ARN), `WorkerSignalPort`, in-memory fakes for tests, queue ARN and signal source read from configuration
     - _Requirements: 5.2, 7.8, 7.3_
-  - [~] 6.2 Implement `reserve-upload`
+  - [x] 6.2 Implement `reserve-upload`
     - Validate with `validateUpload`; call `admit`; return a presigned PUT bound to length and checksum for a server-chosen key, 15-minute expiry
     - _Requirements: 4.1, 4.3, 15.5_
-  - [~] 6.3 Implement `create-job`
+  - [x] 6.3 Implement `create-job`
     - Strict request schema; `admit`; verify the upload object exists and `ownsUploadKey`; `resolvePreset`; conditional `Idempotency` create; create `Job` as `queued`; send the message; set `enqueuedAt`; on send failure set `failed`
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 15.3, 15.4_
-  - [~] 6.4 Write property test for idempotent submission
+  - [x] 6.4 Write property test for idempotent submission
     - **Property 6: Idempotent submission**
     - **Validates: Requirements 5.5, 5.9**
-  - [~] 6.5 Write property test for queue failure handling
+  - [x] 6.5 Write property test for queue failure handling
     - **Property 7: Queue failure never leaves a queued job**
     - **Validates: Requirements 5.6**
-  - [~] 6.6 Write property test for input ownership
+  - [x] 6.6 Write property test for input ownership
     - **Property 8: Input ownership**
     - **Validates: Requirements 5.7**
-  - [~] 6.7 Write property test for language pair validation in `create-job`
+  - [x] 6.7 Write property test for language pair validation in `create-job`
     - **Property 9: Language pair validation**
     - **Validates: Requirements 5.8, 6.2**
-  - [~] 6.8 Implement `cancel-job` and `artifact-url`
+  - [x] 6.8 Implement `cancel-job` and `artifact-url`
     - Ownership check; `applyEvent(user_cancel)`; cancel signal for running jobs; presigned GET with a five-minute expiry only for `succeeded` jobs
     - _Requirements: 3.3, 7.1, 8.1, 8.2, 8.4, 9.2, 9.3_
-  - [~] 6.9 Implement `status-ingest`
+  - [x] 6.9 Implement `status-ingest`
     - Accept worker events from the worker's identity only; apply `applyEvent`; store `userSafeMessage` failure reasons and artifact references; handle `cancel_requested` → `canceled`; accept late worker events for jobs failed by timeout and replace the timeout reason
     - _Requirements: 7.3, 7.5, 7.6, 7.8, 7.9, 8.3_
-  - [~] 6.10 Implement the scheduled `reconcile` function
+  - [x] 6.10 Implement the scheduled `reconcile` function
     - Apply `deadline_exceeded` and set `failedByTimeout`; re-send or fail `queued` jobs with no `enqueuedAt` after two minutes; log transitions with job ID, hashed owner ID and timestamp
     - _Requirements: 5.6, 7.7, 15.1, 15.2_
 
-- [~] 7. Checkpoint - backend job flow
+- [-] 7. Checkpoint - backend job flow
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Migrate Portal authentication
-  - [~] 8.1 Configure Amplify and replace the auth service
+  - [x] 8.1 Configure Amplify and replace the auth service
     - `src/lib/amplify.ts`; rewrite `src/lib/auth/*` on `aws-amplify/auth`; keep the memoized `ensureSession` shape; read the `admin` group from the access token
     - _Requirements: 1.2, 2.11, 2.15_
-  - [~] 8.2 Build the sign-in, social sign-in, sign-up and reset screens
-    - Email and password, Google, Microsoft and Apple buttons, invitation-aware sign-up, forgot and reset password, one generic invalid-credentials message, messages for each sign-up denial reason
+  - [x] 8.2 Build the sign-in, social sign-in, sign-up and reset screens
+    - Email and password, Google and Microsoft buttons, invitation-aware sign-up, forgot and reset password, one generic invalid-credentials message, messages for each sign-up denial reason
     - _Requirements: 2.1, 2.2, 2.5, 2.10, 2.12, 2.13, 12.5_
-  - [~] 8.3 Update route guards
+  - [x] 8.3 Update route guards
     - Redirect unauthenticated visitors from `_authenticated`; hide admin navigation and routes for non-admins
     - _Requirements: 2.16, 3.6_
   - [~] 8.4 Write example tests for the auth UI
@@ -190,7 +190,7 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
     - _Requirements: 14.3, 14.4, 6.5, 6.7_
 
 - [ ] 10. Implement admin, invitations and the Legacy_API bridge
-  - [~] 10.1 Update the Legacy_API client
+  - [x] 10.1 Update the Legacy_API client
     - Send the Cognito access token as a Bearer token; map 401/403 to an access-denied message without server detail
     - _Requirements: 10.2, 10.3, 10.4_
   - [~] 10.2 Move admin screens under `_authenticated/admin`
@@ -199,24 +199,24 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
   - [~] 10.3 Implement invitations and sign-up settings
     - Functions `createInvitation`, `revokeInvitation`, `setSignupMode` (admin group only, audited, SES email); admin screens to create, list and revoke invitations and to change Signup_Mode with a confirmation
     - _Requirements: 2.7, 12.1, 12.2, 12.4, 12.7_
-  - [~] 10.4 Add Cognito JWT verification to `api.trackdub`
+  - [x] 10.4 Add Cognito JWT verification to `api.trackdub`
     - In the `api.trackdub` repository: verify Cognito signature, issuer, audience and `cognito:groups` on admin routes, independent of Better Auth sessions
     - _Requirements: 10.3_
 
 - [ ] 11. Implement Stripe billing behind the Billing_Flag
-  - [~] 11.1 Implement customer, checkout and billing portal functions
+  - [x] 11.1 Implement customer, checkout and billing portal functions
     - `ensureCustomer` that checks the stored ID first and uses a conditional write of `stripeCustomerId`; `startCheckout` with `checkoutPriceAllowed`; `openBillingPortal`; Stripe keys and prices from secrets and configuration only
     - _Requirements: 13.3, 13.4, 13.5, 13.11, 13.12, 13.14_
-  - [~] 11.2 Write property test for one Stripe customer per user
+  - [x] 11.2 Write property test for one Stripe customer per user
     - **Property 18: One Stripe customer per user**
     - **Validates: Requirements 13.3, 13.14**
-  - [~] 11.3 Implement the `stripe-webhook` function
+  - [x] 11.3 Implement the `stripe-webhook` function
     - Function URL; verify the signature first; dedupe by event ID through `StripeEvent`; update `Entitlement` through `reduceEntitlement`
     - _Requirements: 13.6, 13.7, 13.8, 13.9_
   - [~] 11.4 Add billing UI behind the flag
     - Plan picker and manage-billing link rendered only when billing is enabled; entitlement-required error shows the plan name
     - _Requirements: 13.2, 13.4, 13.5_
-  - [~] 11.5 Record usage and wire admission to entitlement
+  - [x] 11.5 Record usage and wire admission to entitlement
     - Create a `UsageRecord` when a job reaches a terminal status; pass the user's `Entitlement` and the flag into `admit`; use Stripe test mode outside production
     - _Requirements: 13.1, 13.2, 13.10, 13.13_
 

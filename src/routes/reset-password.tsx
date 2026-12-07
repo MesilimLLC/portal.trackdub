@@ -2,14 +2,20 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 
-import { authService } from "../lib/auth";
+import {
+  authService,
+  authFailureMessage,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_TOO_SHORT_MESSAGE,
+} from "../lib/auth";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 
 const searchSchema = z.object({
-  token: z.string().optional(),
+  email: z.string().optional(),
+  code: z.string().optional(),
 });
 
 export const Route = createFileRoute("/reset-password")({
@@ -27,7 +33,9 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const { token } = Route.useSearch();
+  const search = Route.useSearch();
+  const [email, setEmail] = useState(search.email ?? "");
+  const [code, setCode] = useState(search.code ?? "");
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -38,12 +46,12 @@ function ResetPasswordPage() {
     e.preventDefault();
     setError(null);
 
-    if (!token) {
-      setError("This reset link is invalid or has expired. Request a new one.");
+    if (!email.trim() || !code.trim()) {
+      setError("Enter your email and the code we sent you.");
       return;
     }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
     if (password !== confirm) {
@@ -52,10 +60,10 @@ function ResetPasswordPage() {
     }
 
     setSubmitting(true);
-    const res = await authService.resetPassword({ token, newPassword: password });
+    const res = await authService.resetPassword({ email: email.trim(), code: code.trim(), newPassword: password });
     if (!res.ok) {
       setSubmitting(false);
-      setError(res.message || "Could not reset password. The link may have expired.");
+      setError(authFailureMessage(res));
       return;
     }
     navigate({ to: "/login", replace: true });
@@ -71,17 +79,29 @@ function ResetPasswordPage() {
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={submitting} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="code">Verification code</Label>
+              <Input id="code" inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} disabled={submitting} />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="password">New password</Label>
               <Input
                 id="password"
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
+                aria-describedby="password-hint"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
               />
+              <p id="password-hint" className="text-xs text-muted-foreground">
+                At least {MIN_PASSWORD_LENGTH} characters.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm">Confirm password</Label>
@@ -90,17 +110,15 @@ function ResetPasswordPage() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 disabled={submitting}
               />
             </div>
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+            <div role="alert" aria-live="polite" className="text-sm text-destructive">
+              {error}
+            </div>
             <Button type="submit" className="w-full" disabled={submitting}>
               {submitting ? "Saving…" : "Save new password"}
             </Button>

@@ -1,8 +1,10 @@
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { Hub } from "aws-amplify/utils";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 
-import { authService, useAuth } from "../lib/auth";
+import { authService, authFailureMessage, socialDenialMessage, useAuth } from "../lib/auth";
+import { SocialButtons } from "../components/auth/social-buttons";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -10,7 +12,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
+  error: z.string().optional(),
+  error_description: z.string().optional(),
 });
+
+const PROVIDER_FAILED = "Sign-in with that provider failed. Try again or use another method.";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -18,7 +24,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Sign in — Trackdub Portal" },
-      { name: "description", content: "Sign in to the Trackdub admin portal." },
+      { name: "description", content: "Sign in to the Trackdub portal." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -44,8 +50,18 @@ function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    socialDenialMessage(search.error_description) ?? (search.error ? PROVIDER_FAILED : null),
+  );
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    return Hub.listen("auth", ({ payload }) => {
+      if (payload.event !== "signInWithRedirect_failure") return;
+      const text = (payload.data as { error?: { message?: string } } | undefined)?.error?.message;
+      setError(socialDenialMessage(text) ?? PROVIDER_FAILED);
+    });
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -55,15 +71,11 @@ function LoginPage() {
     const res = await authService.signIn({ email: email.trim(), password });
     if (!res.ok) {
       setSubmitting(false);
-      setError(
-        res.status === 401 || res.status === 400
-          ? "Invalid email or password."
-          : res.message || "Sign in failed. Please try again.",
-      );
+      setError(authFailureMessage(res));
       return;
     }
 
-    // Force a session re-read so the context reflects the new cookie.
+    // Force a session re-read so the context reflects the new session.
     const { authService: svc } = await import("../lib/auth/auth-service");
     const { invalidateSession, setSession } = await import("../lib/auth/ensure-session");
     invalidateSession();
@@ -77,11 +89,11 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl">Sign in</CardTitle>
-          <CardDescription>Trackdub admin portal</CardDescription>
+          <CardDescription>Sign in to your Trackdub account.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
@@ -102,9 +114,9 @@ function LoginPage() {
                 <Label htmlFor="password">Password</Label>
                 <a
                   href="/forgot-password"
-                  className="text-xs text-muted-foreground hover:text-foreground"
+                  className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                 >
-                  Forgot?
+                  Forgot password?
                 </a>
               </div>
               <Input
@@ -117,11 +129,9 @@ function LoginPage() {
                 disabled={submitting}
               />
             </div>
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+            <div role="alert" aria-live="polite" className="text-sm text-destructive">
+              {error}
+            </div>
             {authStatus === "unavailable" && (
               <p role="alert" className="text-sm text-destructive">
                 {sessionError?.message ?? "Session service unavailable."}{" "}
@@ -134,8 +144,16 @@ function LoginPage() {
               {submitting ? "Signing in…" : "Sign in"}
             </Button>
           </form>
+          <div className="my-4 text-center text-xs text-muted-foreground">or</div>
+          <SocialButtons verb="Sign in" disabled={submitting} onError={setError} />
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Have an invitation?{" "}
+            <a href="/signup" className="underline underline-offset-4">
+              Sign up
+            </a>
+          </p>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

@@ -10,7 +10,7 @@ Assumptions to confirm during design:
 
 - The POC repository documents state that the POC success criteria were not yet met as of 2026-11-28, and that Cloudflare job-status wiring is out of scope for the POC. This spec assumes SnapSoft delivers a stable queue and bucket interface (message format, run and artifact layout, status signal) that the Amplify backend can consume. The exact interface is a design input, not a requirement here.
 - The cloud presets approved today cover only English to Spanish (`poc-server-v1`) and English to Chinese (`poc-server-zh-v1`), but the Trackdub translation router and model catalog already handle many more languages. The Portal therefore treats the supported language set as data from a Language_Catalog, not as a hardcoded list, so new pairs appear when a preset is approved and qualified for the GPU_Worker.
-- Sign-in offers email and password plus Google, Microsoft and Apple. SAML or OIDC federation is configurable for later enterprise customers.
+- Sign-in offers email and password plus Google and Microsoft. Apple sign-in is deferred until there is an Apple Developer Program membership; the pre-sign-up trigger keeps its Apple handling so it can be added back with configuration only. SAML or OIDC federation is configurable for later enterprise customers.
 - Sign-up is invite-only at launch. The design supports opening sign-up to anyone with a verified email address or verified social identity by changing one configuration setting, without a code change. Admins are always assigned manually.
 - Stripe billing is planned, not launched. This spec builds the integration points (customer mapping, webhook intake, entitlement checks) behind a disabled feature flag. Pricing models, Stripe prices and the choice between subscriptions, prepaid credits or usage-based billing are decisions for design. Creating or archiving live Stripe prices needs explicit approval from the product owner.
 - The SnapSoft POC lists billing as out of scope for the GPU_Worker, so metering data for billing must come from Job records created by the Job_Service, not from the GPU_Worker.
@@ -54,12 +54,12 @@ Assumptions to confirm during design:
 
 ### Requirement 2: Sign-in with Cognito
 
-**User Story:** As a customer, I want to create an account and sign in with email and password, Google, Microsoft or Apple, so that I can use the Portal with the identity I already have.
+**User Story:** As a customer, I want to create an account and sign in with email and password, Google or Microsoft, so that I can use the Portal with the identity I already have.
 
 #### Acceptance Criteria
 
 1. THE Auth_Service SHALL support email and password sign-in.
-2. THE Auth_Service SHALL support Google, Microsoft and Apple as social sign-in providers.
+2. THE Auth_Service SHALL support Google and Microsoft as social sign-in providers.
 3. WHERE a SAML or OIDC identity provider is configured, THE Auth_Service SHALL accept sign-in through that provider.
 4. WHILE Signup_Mode is `invite_only`, THE Auth_Service SHALL create an account only for an email address that has an unexpired, unused Invitation.
 5. IF Signup_Mode is `invite_only` and a visitor signs up or signs in with a social provider without a valid Invitation for the verified email, THEN THE Auth_Service SHALL NOT create an account and THE Portal SHALL tell the visitor that sign-up is by invitation.

@@ -9,7 +9,7 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
 ## Tasks
 
 - [ ] 1. Scaffold the Amplify backend and test tooling
-  - [~] 1.1 Add the Amplify Gen2 backend skeleton
+  - [-] 1.1 Add the Amplify Gen2 backend skeleton
     - Add `@aws-amplify/backend`, `@aws-amplify/backend-cli`, `aws-cdk-lib`, `constructs`, `aws-amplify` and `@aws-sdk/*` clients (SQS, S3, SES, S3 presigner) with Bun
     - Create `amplify/backend.ts`, empty `auth`, `data`, `storage` resources, and `amplify/shared/`
     - Add `amplify_outputs.json` to `.gitignore`; add `amplify/tsconfig.json`

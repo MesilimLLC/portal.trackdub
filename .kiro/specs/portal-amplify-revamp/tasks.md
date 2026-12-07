@@ -95,7 +95,7 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
 
 - [x] 4. Implement authentication
   - [x] 4.1 Define the auth resource
-    - Email sign-in, Google and Apple providers, Microsoft through the OIDC provider entry (verify the issuer URL works with Cognito; fall back to a CDK `CfnUserPoolIdentityProvider` override), `admin` group, 12-character password policy, `PreventUserExistenceErrors`, secrets via `secret()`
+    - Email sign-in, Google provider (Apple deferred), Microsoft through the OIDC provider entry (verify the issuer URL works with Cognito; fall back to a CDK `CfnUserPoolIdentityProvider` override), `admin` group, 12-character password policy, `PreventUserExistenceErrors`, secrets via `secret()`
     - _Requirements: 1.4, 2.1, 2.2, 2.3, 2.14, 3.1_
   - [x] 4.2 Implement the pre-sign-up trigger
     - Read `AppConfig` and the matching `Invitation`; call `decideSignup`; consume the Invitation on success; link a federated identity to an existing account with the same verified email; deny with the decision's reason
@@ -160,7 +160,7 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
     - `src/lib/amplify.ts`; rewrite `src/lib/auth/*` on `aws-amplify/auth`; keep the memoized `ensureSession` shape; read the `admin` group from the access token
     - _Requirements: 1.2, 2.11, 2.15_
   - [x] 8.2 Build the sign-in, social sign-in, sign-up and reset screens
-    - Email and password, Google, Microsoft and Apple buttons, invitation-aware sign-up, forgot and reset password, one generic invalid-credentials message, messages for each sign-up denial reason
+    - Email and password, Google and Microsoft buttons, invitation-aware sign-up, forgot and reset password, one generic invalid-credentials message, messages for each sign-up denial reason
     - _Requirements: 2.1, 2.2, 2.5, 2.10, 2.12, 2.13, 12.5_
   - [x] 8.3 Update route guards
     - Redirect unauthenticated visitors from `_authenticated`; hide admin navigation and routes for non-admins

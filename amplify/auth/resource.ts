@@ -28,12 +28,6 @@ export const auth = defineAuth({
         clientSecret: secret('GOOGLE_CLIENT_SECRET'),
         scopes: ['email', 'profile', 'openid'],
       },
-      signInWithApple: {
-        clientId: secret('APPLE_CLIENT_ID'),
-        keyId: secret('APPLE_KEY_ID'),
-        privateKey: secret('APPLE_PRIVATE_KEY'),
-        teamId: secret('APPLE_TEAM_ID'),
-      },
       oidc: [
         {
           name: 'Microsoft',

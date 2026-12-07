@@ -3,7 +3,7 @@ import { useState } from "react";
 import { authService, authFailureMessage, type SocialProvider } from "../../lib/auth";
 import { Button } from "../ui/button";
 
-const PROVIDERS: SocialProvider[] = ["Google", "Microsoft", "Apple"];
+const PROVIDERS: SocialProvider[] = ["Google", "Microsoft"];
 
 type Props = {
   disabled?: boolean;

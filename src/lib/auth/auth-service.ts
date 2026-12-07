@@ -42,7 +42,8 @@ export type AuthResult<T> =
     reason?: MappedAuthError["reason"];
   };
 
-export type SocialProvider = "Google" | "Microsoft" | "Apple";
+// Apple is deferred until there is an Apple Developer Program membership.
+export type SocialProvider = "Google" | "Microsoft";
 
 export class SessionTransientError extends Error {
   constructor(message: string) {

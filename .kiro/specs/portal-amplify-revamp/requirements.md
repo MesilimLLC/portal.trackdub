@@ -85,8 +85,9 @@ Assumptions to confirm during design:
 2. THE Job_Service SHALL authorize every Job read and write so that only the owning user can access that Job.
 3. IF a user requests a Job owned by another user, THEN THE Job_Service SHALL return a not-found response.
 4. THE Storage_Service SHALL authorize object access by owner identity so that a user can read and write only that user's own objects.
-5. THE Amplify_Backend SHALL NOT enable guest (unauthenticated) access to the Job_Service or the Storage_Service.
+5. THE Amplify_Backend SHALL NOT enable guest (unauthenticated) access to the Job_Service.
 6. WHILE a user is not an Admin_User, THE Portal SHALL hide admin navigation and routes.
+7. THE Amplify_Backend SHALL NOT enable guest (unauthenticated) access to the Storage_Service, independently of the Job_Service setting.
 
 ### Requirement 4: Media upload
 
@@ -98,7 +99,7 @@ Assumptions to confirm during design:
 2. IF a selected file is not MP4 or exceeds 1 GiB, THEN THE Portal SHALL reject the file and show the reason before any upload starts.
 3. WHEN a user starts an upload, THE Job_Service SHALL issue a short-lived presigned upload URL for a server-chosen object key and THE Portal SHALL upload the file directly to the Storage_Service with that URL.
 4. WHILE an upload is in progress, THE Portal SHALL show upload progress and allow the user to cancel the upload.
-5. IF an upload fails or is canceled, THEN THE Portal SHALL keep the draft Job in `uploading` state and allow the user to retry or discard it.
+5. WHILE a draft Job is in `uploading` state, including after an upload fails, is canceled or a file is rejected, THE Portal SHALL allow the user to retry the upload or discard the draft.
 6. THE Storage_Service SHALL block public access, enable server-side encryption, and place each user's objects under a path scoped to that user's identity.
 
 ### Requirement 5: Job creation
@@ -112,9 +113,10 @@ Assumptions to confirm during design:
 3. THE Job_Service SHALL send in the Job_Queue message only the Job ID, the owner ID, the input object reference, the source language code, the target language code, and an approved preset name.
 4. THE Job_Service SHALL NOT accept client-supplied commands, model identifiers, file paths or bucket names.
 5. WHEN a user submits the same Job twice with the same idempotency key, THE Job_Service SHALL create exactly one Job and one queue message.
-6. IF the Job_Queue rejects the message, THEN THE Job_Service SHALL set the Job to `failed` with a reason and SHALL NOT leave the Job in `queued`.
-7. IF the input object does not exist or does not belong to the user, THEN THE Job_Service SHALL reject the submission with a validation error.
-8. IF the submitted language pair is not in the Language_Catalog, THEN THE Job_Service SHALL reject the submission with a validation error naming the unsupported pair.
+6. WHEN a user submits a request with an idempotency key that was already used by that user, THE Job_Service SHALL return the original Job unchanged, even if the language pair or input reference in the new request differs.
+7. IF the Job_Queue rejects the message, THEN THE Job_Service SHALL set the Job to `failed` with a reason and SHALL NOT leave the Job in `queued`.
+8. IF the input object does not exist or does not belong to the user, THEN THE Job_Service SHALL reject the submission with a validation error.
+9. IF the submitted language pair is not in the Language_Catalog, THEN THE Job_Service SHALL reject the submission with a validation error naming the unsupported pair.
 
 ### Requirement 6: Language catalog and full language support
 
@@ -127,10 +129,11 @@ Assumptions to confirm during design:
 3. WHEN an operator adds an approved preset to the Language_Catalog, THE Portal SHALL offer the new language pair without a Portal code change.
 4. THE Language_Catalog SHALL include English to Spanish and English to Chinese as `qualified` pairs at launch.
 5. WHERE a language pair has readiness level `experimental`, THE Portal SHALL label the pair as experimental and show that audio quality is not verified.
-6. WHEN a user chooses a source language, THE Portal SHALL limit the target language selector to targets that the Language_Catalog supports for that source.
-7. IF the Language_Catalog cannot be loaded, THEN THE Portal SHALL show an error state with a retry action and SHALL NOT allow Job submission.
-8. THE Portal SHALL display language names in the user's locale and submit BCP-47 codes.
-9. THE Portal SHALL support right-to-left and non-Latin language names in selectors and Job lists.
+6. WHERE a language pair has readiness level `experimental`, THE Portal SHALL allow Job submission while the quality-not-verified warning is shown.
+7. WHEN a user chooses a source language, THE Portal SHALL limit the target language selector to targets that the Language_Catalog supports for that source.
+8. IF the Language_Catalog cannot be loaded, THEN THE Portal SHALL show an error state with a retry action and SHALL NOT allow Job submission.
+9. THE Portal SHALL display language names in the user's locale and submit BCP-47 codes.
+10. THE Portal SHALL support right-to-left and non-Latin language names in selectors and Job lists.
 
 ### Requirement 7: Job status and history
 
@@ -145,7 +148,8 @@ Assumptions to confirm during design:
 5. IF the GPU Worker reports a failure, THEN THE Job_Service SHALL store a user-safe failure reason and THE Portal SHALL display it.
 6. THE Job_Service SHALL NOT include stack traces, file paths, bucket names or credentials in any value shown to the user.
 7. IF a Job stays in `queued` or `running` longer than its configured deadline, THEN THE Job_Service SHALL set the Job to `failed` with a timeout reason.
-8. THE Job_Service SHALL accept status updates only from the GPU Worker's authenticated identity.
+8. WHEN the GPU_Worker reports a status for a Job that the Job_Service set to `failed` because of a timeout, THE Job_Service SHALL apply the reported status and replace the timeout reason.
+9. THE Job_Service SHALL accept status updates only from the GPU Worker's authenticated identity.
 
 ### Requirement 8: Cancel a job
 
@@ -169,6 +173,7 @@ Assumptions to confirm during design:
 3. THE Job_Service SHALL issue a signed URL only to the owner of the Job.
 4. IF a signed URL has expired, THEN THE Portal SHALL request a new URL when the user selects the Artifact again.
 5. WHILE a Job is not `succeeded`, THE Portal SHALL NOT show Artifact download actions.
+6. WHILE a Job is `succeeded`, THE Portal SHALL show Artifact download actions.
 
 ### Requirement 10: Admin features through the Legacy_API
 
@@ -192,8 +197,9 @@ Assumptions to confirm during design:
 2. WHEN a commit is pushed to the production branch, THE Hosting SHALL deploy the backend and the Portal for that commit.
 3. THE Amplify_Backend SHALL provide separate Sandbox, staging and production environments with separate Cognito, data and storage resources.
 4. THE Storage_Service SHALL configure CORS to allow only the Portal origin of its environment.
-5. WHEN a pull request is opened, THE Hosting SHALL create a preview deployment that uses a non-production backend.
-6. THE Portal SHALL keep `bun run build` and `bun run typecheck` passing in the delivery pipeline.
+5. WHEN a pull request is opened, THE Hosting SHALL create a preview deployment with its own isolated, non-production backend.
+6. WHEN a pull request is closed, THE Hosting SHALL remove that pull request's preview deployment and backend.
+7. THE Portal SHALL keep `bun run build` and `bun run typecheck` passing in the delivery pipeline.
 
 ### Requirement 12: Invitations and sign-up control
 
@@ -204,10 +210,11 @@ Assumptions to confirm during design:
 1. WHILE a user is an Admin_User, THE Portal SHALL let the user create an Invitation for an email address.
 2. WHEN an Admin_User creates an Invitation, THE Amplify_Backend SHALL send the invited address an email with a sign-up link.
 3. THE Amplify_Backend SHALL expire an Invitation after seven days and SHALL mark it used after one successful sign-up.
-4. WHILE a user is an Admin_User, THE Portal SHALL list Invitations with their state (`pending`, `used`, `expired`, `revoked`) and allow revoking a `pending` Invitation.
-5. IF a visitor uses an expired, used or revoked Invitation, THEN THE Portal SHALL tell the visitor to request a new invitation.
-6. THE Amplify_Backend SHALL set Signup_Mode to `invite_only` in every environment at first deployment.
-7. WHEN an Admin_User sets Signup_Mode to `open`, THE Portal SHALL require the Admin_User to confirm the change.
+4. IF a sign-up completes at the same instant that an Invitation's seven-day window ends, THEN THE Amplify_Backend SHALL accept the sign-up and mark the Invitation used.
+5. WHILE a user is an Admin_User, THE Portal SHALL list Invitations with their state (`pending`, `used`, `expired`, `revoked`) and allow revoking a `pending` Invitation.
+6. IF a visitor uses an expired, used or revoked Invitation, THEN THE Portal SHALL tell the visitor to request a new invitation.
+7. THE Amplify_Backend SHALL set Signup_Mode to `invite_only` in every environment at first deployment.
+8. WHEN an Admin_User sets Signup_Mode to `open`, THE Portal SHALL require the Admin_User to confirm the change.
 
 ### Requirement 13: Stripe billing integration (planned, disabled at launch)
 
@@ -218,16 +225,17 @@ Assumptions to confirm during design:
 1. WHILE the Billing_Flag is disabled, THE Job_Service SHALL NOT require an Entitlement to create a Job.
 2. WHILE the Billing_Flag is enabled, THE Job_Service SHALL reject Job creation when the user has no Entitlement that allows it, with an error that names the required plan.
 3. WHEN a user first needs billing, THE Billing_Service SHALL create exactly one Stripe customer for that user and store the Stripe customer ID on the user's account record.
-4. WHEN a user chooses a plan, THE Billing_Service SHALL create a Stripe Checkout session for the selected approved price and return its URL to the Portal.
-5. THE Portal SHALL let a billed user open the Stripe customer portal to manage payment methods and subscriptions.
-6. WHEN Stripe sends a webhook event, THE Billing_Service SHALL verify the Stripe signature before processing the event.
-7. IF a webhook signature is invalid, THEN THE Billing_Service SHALL reject the request and SHALL NOT change any Entitlement.
-8. WHEN the Billing_Service receives the same Stripe event ID more than once, THE Billing_Service SHALL apply its effect exactly once.
-9. WHEN a verified Stripe event changes a subscription or payment state, THE Billing_Service SHALL update the user's Entitlement to match.
-10. THE Billing_Service SHALL record per-Job usage (Job ID, owner, language pair, input duration, final Job_Status) from the Job_Service records so that usage-based or credit-based pricing can be added.
-11. THE Billing_Service SHALL NOT store card numbers or other raw payment details and SHALL keep Stripe API keys and webhook secrets as Amplify secrets.
-12. THE Billing_Service SHALL read plan and price identifiers from configuration and SHALL NOT create or archive live Stripe prices without explicit approval from the product owner.
-13. THE Amplify_Backend SHALL support Stripe test mode in Sandbox, preview and staging environments and live mode only in production.
+4. WHEN the Billing_Service needs a Stripe customer for a user, THE Billing_Service SHALL check for a stored Stripe customer ID first and reuse it if present, including on retried or concurrent requests.
+5. WHEN a user chooses a plan, THE Billing_Service SHALL create a Stripe Checkout session for the selected approved price and return its URL to the Portal.
+6. THE Portal SHALL let a billed user open the Stripe customer portal to manage payment methods and subscriptions.
+7. WHEN Stripe sends a webhook event, THE Billing_Service SHALL verify the Stripe signature before processing the event.
+8. IF a webhook signature is invalid, THEN THE Billing_Service SHALL reject the request and SHALL NOT change any Entitlement.
+9. WHEN the Billing_Service receives the same Stripe event ID more than once, THE Billing_Service SHALL apply its effect exactly once.
+10. WHEN a verified Stripe event changes a subscription or payment state, THE Billing_Service SHALL update the user's Entitlement to match.
+11. THE Billing_Service SHALL record per-Job usage (Job ID, owner, language pair, input duration, final Job_Status) from the Job_Service records so that usage-based or credit-based pricing can be added.
+12. THE Billing_Service SHALL NOT store card numbers or other raw payment details and SHALL keep Stripe API keys and webhook secrets as Amplify secrets.
+13. THE Billing_Service SHALL read plan and price identifiers from configuration and SHALL NOT create or archive live Stripe prices without explicit approval from the product owner.
+14. THE Amplify_Backend SHALL support Stripe test mode in Sandbox, preview and staging environments and live mode only in production.
 
 ### Requirement 14: Revamped Portal experience
 

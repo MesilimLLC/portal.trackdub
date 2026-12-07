@@ -96,13 +96,18 @@ stateDiagram-v2
   succeeded --> [*]
   failed --> [*]
   canceled --> [*]
+  failed --> succeeded: late worker report (only if failed by timeout)
+  failed --> failed: late worker failure (replaces timeout reason)
+  failed --> canceled: late worker stop (only if failed by timeout)
 ```
+
+A `failed` job records `failedByTimeout: true` when `reconcile` set it. Only a job with that flag accepts late worker events; the worker's status then replaces the timeout status and reason. All other terminal statuses accept no events.
 
 `create-job` writes the `Job` row as `queued` with `enqueuedAt` unset, sends the message, then sets `enqueuedAt`. If the send is rejected the row becomes `failed`. If the Lambda dies between the two steps, `reconcile` finds `queued` jobs with no `enqueuedAt` older than two minutes and re-sends (the message carries the job ID, so the worker claim dedupes) or fails them.
 
 ### Hosting
 
-The existing `vite.sites.config.ts` build already produces a static SPA in `dist/client`. Amplify Hosting builds from `amplify.yml` with `baseDirectory: dist/client` and a single-page-app rewrite to `/index.html`. Backend and frontend deploy from the same branch (`amplify.yml` runs `npx ampx pipeline-deploy` then `bun run build`). Pull requests get preview environments with a non-production backend and Stripe test mode.
+The existing `vite.sites.config.ts` build already produces a static SPA in `dist/client`. Amplify Hosting builds from `amplify.yml` with `baseDirectory: dist/client` and a single-page-app rewrite to `/index.html`. Backend and frontend deploy from the same branch (`amplify.yml` runs `npx ampx pipeline-deploy` then `bun run build`). Each pull request gets its own preview deployment with an isolated, sandbox-like backend in Stripe test mode, removed when the pull request closes.
 
 ## Components and Interfaces
 
@@ -165,7 +170,8 @@ function buildJobMessage(job: JobRecord, pair: LanguagePair): JobMessage;   // f
 type JobStatus = 'uploading'|'queued'|'running'|'cancel_requested'|'canceled'|'succeeded'|'failed';
 type JobEvent = 'enqueued'|'enqueue_failed'|'worker_started'|'worker_succeeded'|'worker_failed'
               | 'user_cancel'|'worker_stopped'|'deadline_exceeded';
-function applyEvent(s: JobStatus, e: JobEvent): { ok: true; next: JobStatus } | { ok: false; error: 'invalid_transition' };
+type JobState = { status: JobStatus; failedByTimeout: boolean };
+function applyEvent(s: JobState, e: JobEvent): { ok: true; next: JobState } | { ok: false; error: 'invalid_transition' };
 function isTerminal(s: JobStatus): boolean;
 function evaluateDeadline(j: { status: JobStatus; queuedAt: Date; startedAt?: Date }, now: Date, cfg: Deadlines): 'ok' | 'timeout';
 
@@ -265,6 +271,8 @@ Object layout (S3): `uploads/{ownerSub}/{uploadId}/input.mp4` (written by the br
 | Worker failure | `status-ingest` stores `userSafeMessage(reason)`; raw detail goes to logs only after `redactForLog` |
 | Job exceeds deadline | `reconcile` applies `deadline_exceeded` → `failed` with timeout reason |
 | Invalid state transition (for example cancel on a terminal job) | `invalid_transition` returned as a state error |
+| Late worker report after a timeout failure | Applied; the worker's status and reason replace the timeout |
+| Reused idempotency key with different parameters | Original job returned unchanged; nothing created |
 | Foreign job ID | `not_found` |
 | Expired artifact URL | Portal requests a new URL on the next click |
 | Catalog fails to load | Error state with retry; submit disabled |
@@ -294,9 +302,9 @@ Logs record job ID, hashed owner ID and transition. They never contain presigned
 
 ### Property 2: Invitation lifecycle
 
-*For any* invitation and time, `invitationState` is `revoked` if revoked, else `used` if used, else `expired` if seven days have passed since creation, else `pending`; a successful sign-up makes it `used`, and `canRevoke` is true only for `pending`.
+*For any* invitation and time, `invitationState` is `revoked` if revoked, else `used` if used, else `expired` if more than seven days have passed since creation (at exactly seven days it is still `pending`), else `pending`; a successful sign-up makes it `used`, and `canRevoke` is true only for `pending`.
 
-**Validates: Requirements 12.3, 12.4**
+**Validates: Requirements 12.3, 12.4, 12.8**
 
 ### Property 3: Job ownership authorization
 
@@ -318,9 +326,9 @@ Logs record job ID, hashed owner ID and transition. They never contain presigned
 
 ### Property 6: Idempotent submission
 
-*For any* owner, idempotency key and request, submitting the same request any number of times yields exactly one `Job` and one queue message and the same job ID each time.
+*For any* owner and idempotency key, submitting any number of requests with that key, with the same or different language pair or input reference, yields exactly one `Job` and one queue message, and every call returns the original job unchanged.
 
-**Validates: Requirements 5.5**
+**Validates: Requirements 5.5, 5.9**
 
 ### Property 7: Queue failure never leaves a queued job
 
@@ -360,9 +368,9 @@ Logs record job ID, hashed owner ID and transition. They never contain presigned
 
 ### Property 13: Job status state machine
 
-*For any* status and event, `applyEvent` follows the transition table: terminal statuses accept no events; `user_cancel` on `queued` gives `canceled`, on `running` gives `cancel_requested`, and on a terminal status is an `invalid_transition`; `worker_stopped` moves `cancel_requested` to `canceled`; and no sequence of events leaves a terminal status.
+*For any* state and event, `applyEvent` follows the transition table: terminal statuses accept no events, except that a `failed` job with `failedByTimeout` accepts `worker_succeeded`, `worker_failed` and `worker_stopped` and takes the worker's status; `user_cancel` on `queued` gives `canceled`, on `running` gives `cancel_requested`, and on a terminal status is an `invalid_transition`; `worker_stopped` moves `cancel_requested` to `canceled`; and no sequence of events leaves a terminal status other than a timeout failure being replaced by a worker report.
 
-**Validates: Requirements 7.3, 8.1, 8.2, 8.3, 8.4**
+**Validates: Requirements 7.3, 7.9, 8.1, 8.2, 8.3, 8.4**
 
 ### Property 14: Safe strings
 
@@ -378,9 +386,9 @@ Logs record job ID, hashed owner ID and transition. They never contain presigned
 
 ### Property 16: Download actions visibility
 
-*For any* job status, `downloadActionsVisible` is true exactly when the status is `succeeded`.
+*For any* job status, `downloadActionsVisible` is true exactly when the status is `succeeded`, including when the artifact list is empty.
 
-**Validates: Requirements 9.5**
+**Validates: Requirements 9.5, 9.6**
 
 ### Property 17: Admission control
 
@@ -390,9 +398,9 @@ Logs record job ID, hashed owner ID and transition. They never contain presigned
 
 ### Property 18: One Stripe customer per user
 
-*For any* user and any number of concurrent or repeated `ensureCustomer` calls, exactly one Stripe customer is created and the same ID is returned.
+*For any* user and any number of concurrent or repeated `ensureCustomer` calls, the stored customer ID is checked first, exactly one Stripe customer is created, and the same ID is returned.
 
-**Validates: Requirements 13.3**
+**Validates: Requirements 13.3, 13.14**
 
 ### Property 19: Checkout price allowlist
 

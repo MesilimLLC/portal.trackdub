@@ -1,0 +1,474 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add the Amplify Gen2 backend skeleton": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666811036
+      }
+    ],
+    "1.2 Configure test tooling for the shared modules": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666811254
+      }
+    ],
+    "2.1 Implement `signup.ts` and `invitation.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666811441
+      }
+    ],
+    "2.2 Write property test for sign-up decision": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666811578
+      }
+    ],
+    "2.3 Write property test for invitation lifecycle": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666811725
+      }
+    ],
+    "2.4 Implement `authz.ts` and `upload.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666811968
+      }
+    ],
+    "2.5 Write property test for job ownership authorization": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666812122
+      }
+    ],
+    "2.6 Write property test for upload validation": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666812284
+      }
+    ],
+    "2.7 Implement `catalog.ts` and `jobMessage.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666812438
+      }
+    ],
+    "2.8 Write property test for queue message shape": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666812621
+      }
+    ],
+    "2.9 Write property test for catalog invariant": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666812785
+      }
+    ],
+    "2.10 Write property test for catalog-driven selectors": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666812994
+      }
+    ],
+    "2.11 Implement `jobState.ts` and `ui-rules.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666813159
+      }
+    ],
+    "2.12 Write property test for job list ordering": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666813319
+      }
+    ],
+    "2.13 Write property test for the job status state machine": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666813466
+      }
+    ],
+    "2.14 Write property test for deadline evaluation": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666813606
+      }
+    ],
+    "2.15 Write property test for download actions visibility": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666813738
+      }
+    ],
+    "2.16 Implement `sanitize.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666813882
+      }
+    ],
+    "2.17 Write property test for safe strings": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814027
+      }
+    ],
+    "2.18 Implement `admission.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814175
+      }
+    ],
+    "2.19 Write property test for admission control": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814349
+      }
+    ],
+    "2.20 Implement `billing.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814532
+      }
+    ],
+    "2.21 Write property test for checkout price allowlist": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814662
+      }
+    ],
+    "2.22 Write property test for webhook signature verification": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814809
+      }
+    ],
+    "2.23 Write property test for webhook idempotence and entitlement reduction": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666814963
+      }
+    ],
+    "3. Checkpoint - pure modules": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666815113
+      }
+    ],
+    "4.1 Define the auth resource": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666815265
+      }
+    ],
+    "4.2 Implement the pre-sign-up trigger": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666815406
+      }
+    ],
+    "4.3 Implement the post-confirmation trigger": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666815545
+      }
+    ],
+    "4.4 Harden `backend.ts`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666815713
+      }
+    ],
+    "5.1 Define data models and authorization": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666815876
+      }
+    ],
+    "5.2 Seed launch configuration": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816010
+      }
+    ],
+    "5.3 Define the storage resource": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816154
+      }
+    ],
+    "6.1 Define the ports, fakes and adapters": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816311
+      }
+    ],
+    "6.2 Implement `reserve-upload`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816473
+      }
+    ],
+    "6.3 Implement `create-job`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816625
+      }
+    ],
+    "6.4 Write property test for idempotent submission": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816806
+      }
+    ],
+    "6.5 Write property test for queue failure handling": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666816950
+      }
+    ],
+    "6.6 Write property test for input ownership": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666817090
+      }
+    ],
+    "6.7 Write property test for language pair validation in `create-job`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666817250
+      }
+    ],
+    "6.8 Implement `cancel-job` and `artifact-url`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666817397
+      }
+    ],
+    "6.9 Implement `status-ingest`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666817544
+      }
+    ],
+    "6.10 Implement the scheduled `reconcile` function": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666817704
+      }
+    ],
+    "7. Checkpoint - backend job flow": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666817886
+      }
+    ],
+    "8.1 Configure Amplify and replace the auth service": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666818039
+      }
+    ],
+    "8.2 Build the sign-in, social sign-in, sign-up and reset screens": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666818247
+      }
+    ],
+    "8.3 Update route guards": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666818407
+      }
+    ],
+    "8.4 Write example tests for the auth UI": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666818568
+      }
+    ],
+    "9.1 Implement job data hooks": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666818728
+      }
+    ],
+    "9.2 Implement the upload component": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666818889
+      }
+    ],
+    "9.3 Implement `CreateJobPage` on the Language_Catalog": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666819096
+      }
+    ],
+    "9.4 Implement job list, detail, cancel and download": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666819298
+      }
+    ],
+    "9.5 Remove Better Auth and the legacy job flow from the customer path": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666819451
+      }
+    ],
+    "9.6 Write UI example and accessibility tests": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666819632
+      }
+    ],
+    "10.1 Update the Legacy_API client": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666819814
+      }
+    ],
+    "10.2 Move admin screens under `_authenticated/admin`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666820311
+      }
+    ],
+    "10.3 Implement invitations and sign-up settings": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666820493
+      }
+    ],
+    "10.4 Add Cognito JWT verification to `api.trackdub`": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666820670
+      }
+    ],
+    "11.1 Implement customer, checkout and billing portal functions": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666820848
+      }
+    ],
+    "11.2 Write property test for one Stripe customer per user": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666821034
+      }
+    ],
+    "11.3 Implement the `stripe-webhook` function": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666821355
+      }
+    ],
+    "11.4 Add billing UI behind the flag": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666821578
+      }
+    ],
+    "11.5 Record usage and wire admission to entitlement": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666821759
+      }
+    ],
+    "12.1 Add Amplify Hosting configuration": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666821949
+      }
+    ],
+    "12.2 Add CI smoke checks": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666822233
+      }
+    ],
+    "12.3 Add alarms": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666822457
+      }
+    ],
+    "13. Final checkpoint": [
+      {
+        "executionId": "ab37a788-f131-4709-9762-89cc40859b63",
+        "chatSessionId": "sess_a2d6399e-17e9-4829-b52c-ad8a00ab126c",
+        "timestamp": 1796666822706
+      }
+    ]
+  }
+}

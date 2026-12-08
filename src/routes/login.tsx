@@ -1,8 +1,9 @@
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
-
-import { authService, useAuth } from "../lib/auth";
+import { authService, denialFromSearch, useAuth } from "../lib/auth";
+import { invalidateSession, setSession } from "../lib/auth/ensure-session";
+import { OrDivider, SocialButtons } from "../features/auth/SocialButtons";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -10,6 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
+  // Cognito appends these to the redirect URL when a hosted sign-in is refused.
+  error: z.string().optional(),
+  error_description: z.string().optional(),
 });
 
 export const Route = createFileRoute("/login")({
@@ -18,7 +22,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Sign in — Trackdub Portal" },
-      { name: "description", content: "Sign in to the Trackdub admin portal." },
+      { name: "description", content: "Sign in to the Trackdub portal." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -29,7 +33,7 @@ export const Route = createFileRoute("/login")({
     } catch {
       /* Let login render; transient errors appear inline. */
     }
-    if (session?.user) {
+    if (session?.user && !search.error) {
       throw redirect({ to: (search.redirect as never) ?? "/dashboard" });
     }
   },
@@ -41,49 +45,52 @@ function LoginPage() {
   const router = useRouter();
   const search = Route.useSearch();
   const { setLocalSession, status: authStatus, error: sessionError, refresh } = useAuth();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    search.error || search.error_description
+      ? (denialFromSearch(
+          `?error=${search.error ?? ""}&error_description=${encodeURIComponent(search.error_description ?? "")}`,
+        ) ?? null)
+      : null,
+  );
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-
-    const res = await authService.signIn({ email: email.trim(), password });
+    const res = await authService.signIn({ email, password });
     if (!res.ok) {
       setSubmitting(false);
+      setError(res.message);
+      return;
+    }
+    if (!res.data.done) {
+      setSubmitting(false);
       setError(
-        res.status === 401 || res.status === 400
-          ? "Invalid email or password."
-          : res.message || "Sign in failed. Please try again.",
+        res.data.nextStep === "CONFIRM_SIGN_UP"
+          ? "Confirm your email address first. Check your inbox for the code."
+          : "Additional sign-in steps are not supported yet.",
       );
       return;
     }
-
-    // Force a session re-read so the context reflects the new cookie.
-    const { authService: svc } = await import("../lib/auth/auth-service");
-    const { invalidateSession, setSession } = await import("../lib/auth/ensure-session");
     invalidateSession();
-    const session = await svc.getSession();
+    const session = await authService.getSession();
     setSession(session);
     setLocalSession(session);
-
     await router.invalidate();
-    const target = (search.redirect as string | undefined) ?? "/dashboard";
-    navigate({ to: target as never, replace: true });
+    navigate({ to: (search.redirect as never) ?? "/dashboard", replace: true });
   }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl">Sign in</CardTitle>
-          <CardDescription>Trackdub admin portal</CardDescription>
+          <h1 className="text-2xl font-semibold leading-none tracking-tight">Sign in</h1>
+          <CardDescription>Trackdub portal</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -102,9 +109,9 @@ function LoginPage() {
                 <Label htmlFor="password">Password</Label>
                 <a
                   href="/forgot-password"
-                  className="text-xs text-muted-foreground hover:text-foreground"
+                  className="text-xs text-muted-foreground underline hover:text-foreground"
                 >
-                  Forgot?
+                  Forgot password?
                 </a>
               </div>
               <Input
@@ -134,6 +141,14 @@ function LoginPage() {
               {submitting ? "Signing in…" : "Sign in"}
             </Button>
           </form>
+          <OrDivider />
+          <SocialButtons onError={setError} />
+          <p className="text-center text-sm text-muted-foreground">
+            Have an invitation?{" "}
+            <a href="/sign-up" className="underline hover:text-foreground">
+              Create your account
+            </a>
+          </p>
         </CardContent>
       </Card>
     </div>

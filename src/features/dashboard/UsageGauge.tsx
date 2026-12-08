@@ -39,16 +39,24 @@ export function UsageGauge({ minutesUsed, minutesIncluded }: UsageGaugeProps) {
       <div className="space-y-4">
         <div className="flex items-end justify-between">
           <div>
-            <p className="font-mono text-4xl font-bold" style={{ color: "#1c1c1a", letterSpacing: "-0.03em" }}>
-              {Math.round(percentage)}<span className="text-xl">%</span>
+            <p
+              className="font-mono text-4xl font-bold"
+              style={{ color: "#1c1c1a", letterSpacing: "-0.03em" }}
+            >
+              {Math.round(percentage)}
+              <span className="text-xl">%</span>
             </p>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest" style={{ color: statusColor }}>
+            <p
+              className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest"
+              style={{ color: statusColor }}
+            >
               {statusLabel}
             </p>
           </div>
           <div className="text-right">
             <p className="font-mono text-sm font-semibold" style={{ color: "#1c1c1a" }}>
-              {minutesUsed} <span style={{ color: "#8a8a82", fontWeight: 400 }}>/ {minutesIncluded} min</span>
+              {minutesUsed}{" "}
+              <span style={{ color: "#8a8a82", fontWeight: 400 }}>/ {minutesIncluded} min</span>
             </p>
             <p className="mt-0.5 text-[10px] font-mono" style={{ color: "#8a8a82" }}>
               {remaining} remaining

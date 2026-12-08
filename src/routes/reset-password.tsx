@@ -1,15 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
-
 import { authService } from "../lib/auth";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "../components/ui/card";
 
 const searchSchema = z.object({
-  token: z.string().optional(),
+  email: z.string().optional(),
 });
 
 export const Route = createFileRoute("/reset-password")({
@@ -25,10 +24,13 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
+const MIN_PASSWORD_LENGTH = 12;
+
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const { token } = Route.useSearch();
-
+  const search = Route.useSearch();
+  const [email, setEmail] = useState(search.email ?? "");
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -37,25 +39,19 @@ function ResetPasswordPage() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-
-    if (!token) {
-      setError("This reset link is invalid or has expired. Request a new one.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;
     }
-
     setSubmitting(true);
-    const res = await authService.resetPassword({ token, newPassword: password });
+    const res = await authService.resetPassword({ email, code, newPassword: password });
     if (!res.ok) {
       setSubmitting(false);
-      setError(res.message || "Could not reset password. The link may have expired.");
+      setError(res.message);
       return;
     }
     navigate({ to: "/login", replace: true });
@@ -65,11 +61,37 @@ function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl">Choose a new password</CardTitle>
-          <CardDescription>Enter your new password below.</CardDescription>
+          <h1 className="text-2xl font-semibold leading-none tracking-tight">
+            Choose a new password
+          </h1>
+          <CardDescription>Enter the code we emailed you and your new password.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="code">Reset code</Label>
+              <Input
+                id="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                disabled={submitting}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="password">New password</Label>
               <Input
@@ -77,7 +99,7 @@ function ResetPasswordPage() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={8}
+                minLength={MIN_PASSWORD_LENGTH}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
@@ -90,7 +112,6 @@ function ResetPasswordPage() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={8}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 disabled={submitting}
@@ -104,6 +125,12 @@ function ResetPasswordPage() {
             <Button type="submit" className="w-full" disabled={submitting}>
               {submitting ? "Saving…" : "Save new password"}
             </Button>
+            <a
+              href="/forgot-password"
+              className="block text-center text-sm text-muted-foreground hover:text-foreground"
+            >
+              Request a new code
+            </a>
           </form>
         </CardContent>
       </Card>

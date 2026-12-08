@@ -1,271 +1,160 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
+import { Button, Card, ErrorState, LoadingSpinner } from "@/components/portal";
+import { FileDropZone, type UploadedInput } from "./FileDropZone";
+import { useCatalog, sourceOptions, targetOptions, EXPERIMENTAL_NOTE } from "@/api/jobs/catalog";
+import { useCreateJob } from "@/api/jobs/hooks";
+import { resolvePreset } from "../../../amplify/shared/catalog";
 
-import { Button, Card, LoadingSpinner, ErrorState } from "@/components/portal";
-import { FileDropZone, type UploadResult } from "./FileDropZone";
-import { useLanguages } from "@/api/hooks/useLanguages";
-import { useUploadCapabilities, useIntakeCapabilities } from "@/api/hooks/useJobs";
-import { apiJson, dubJobSchema } from "@/api/runtime";
+const newKey = () => crypto.randomUUID();
 
 export function CreateJobPage() {
   const navigate = useNavigate();
+  const catalog = useCatalog();
+  const createJob = useCreateJob();
 
-  // Form state
-  const [projectName, setProjectName] = useState("");
-  const [sourceLanguage, setSourceLanguage] = useState("");
-  const [targetLanguage, setTargetLanguage] = useState("");
-
-  // Upload state
-  const [inputMediaPath, setInputMediaPath] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  // Languages: real /api/languages endpoint with a static fallback baked in.
-  const languagesQuery = useLanguages();
-  const capabilitiesQuery = useUploadCapabilities();
-  const intakeCapabilitiesQuery = useIntakeCapabilities();
-  const intakeReady = intakeCapabilitiesQuery.data?.capabilities?.jobIntake !== false;
-  const uploadReady = capabilitiesQuery.data?.capabilities?.jobIntake !== false;
-  const languages = languagesQuery.data ?? [];
-  const languagesLoading = languagesQuery.isLoading;
-  const languagesError =
-    languagesQuery.isError && !languagesQuery.data
-      ? (languagesQuery.error?.message ?? "Failed to load languages.")
-      : null;
-
-  // Submission state
-  const [submitting, setSubmitting] = useState(false);
+  const [source, setSource] = useState("");
+  const [target, setTarget] = useState("");
+  const [upload, setUpload] = useState<UploadedInput | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // One key per submit attempt: a retry of the same request cannot create a second job.
+  const idempotencyKey = useRef(newKey());
 
-  const handleUploadComplete = useCallback((result: UploadResult) => {
-    setInputMediaPath(result.inputMediaPath);
-    setUploading(false);
-    setUploadError(null);
+  const rows = useMemo(() => catalog.data ?? [], [catalog.data]);
+  const sources = useMemo(() => sourceOptions(rows), [rows]);
+  const targets = useMemo(() => (source ? targetOptions(rows, source) : []), [rows, source]);
+  const pair = source && target ? resolvePreset(rows, source, target) : undefined;
+  const experimental = pair?.readiness === "experimental";
+
+  const handleUploaded = useCallback((u: UploadedInput) => {
+    setUpload(u);
+    idempotencyKey.current = newKey();
   }, []);
+  const handleCleared = useCallback(() => setUpload(null), []);
 
-  const handleUploadError = useCallback((error: string) => {
-    setUploading(false);
-    setUploadError(error);
-    setInputMediaPath(null);
-  }, []);
+  const canSubmit =
+    Boolean(catalog.data) &&
+    !catalog.isError &&
+    Boolean(pair) &&
+    upload !== null &&
+    !createJob.isPending;
 
-  const handleUploadStart = useCallback(() => {
-    setUploading(true);
-    setUploadError(null);
-    setInputMediaPath(null);
-  }, []);
-
-  // Validation
-  const projectNameValid = projectName.length >= 1 && projectName.length <= 128;
-  const languagesDistinct =
-    sourceLanguage !== "" && targetLanguage !== "" && sourceLanguage !== targetLanguage;
-  const formValid = projectNameValid && languagesDistinct && inputMediaPath !== null;
-
-  const isSubmitDisabled = !formValid || uploading || submitting || !intakeReady;
-
-  // Computed validation messages
-  const projectNameError = useMemo(() => {
-    if (projectName.length === 0) return null; // Don't show error for empty (pristine)
-    if (projectName.length > 128) return "Project name must be 128 characters or fewer.";
-    return null;
-  }, [projectName]);
-
-  const languageError = useMemo(() => {
-    if (sourceLanguage && targetLanguage && sourceLanguage === targetLanguage) {
-      return "Source and target language must be different.";
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!canSubmit || !upload) return;
+    setSubmitError(null);
+    try {
+      const job = await createJob.mutateAsync({
+        uploadId: upload.uploadId,
+        source,
+        target,
+        idempotencyKey: idempotencyKey.current,
+      });
+      navigate(`/jobs/${job.id}`);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again.",
+      );
     }
-    return null;
-  }, [sourceLanguage, targetLanguage]);
-
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (isSubmitDisabled) return;
-
-      setSubmitting(true);
-      setSubmitError(null);
-
-      try {
-        const data = await apiJson("/api/dubs/", dubJobSchema, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            projectName,
-            sourceLanguage,
-            targetLanguage,
-            inputMediaPath,
-          }),
-        });
-        navigate(`/jobs/${data.id}`);
-      } catch (err) {
-        setSubmitError(err instanceof Error ? err.message : "An unexpected error occurred.");
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    [isSubmitDisabled, projectName, sourceLanguage, targetLanguage, inputMediaPath, navigate],
-  );
-
-  if (languagesLoading) {
-    return <LoadingSpinner message="Loading languages..." />;
   }
 
-  if (languagesError) {
-    return <ErrorState message={languagesError} onRetry={() => window.location.reload()} />;
+  if (catalog.isLoading) return <LoadingSpinner message="Loading languages..." />;
+  if (catalog.isError) {
+    // Submission stays impossible until the catalog loads.
+    return (
+      <ErrorState
+        message="Could not load the supported languages."
+        onRetry={() => void catalog.refetch()}
+      />
+    );
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Create Job</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Upload a media file and configure your dubbing job.
-        </p>
+        <p className="mt-1 text-sm text-gray-600">Upload an MP4 video and choose the languages.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {(capabilitiesQuery.isError ||
-          !uploadReady ||
-          !intakeReady ||
-          intakeCapabilitiesQuery.isError) && (
-          <div
-            role="status"
-            className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
-          >
-            {capabilitiesQuery.isError || intakeCapabilitiesQuery.isError
-              ? `Could not verify cloud processing availability. ${capabilitiesQuery.error?.message ?? intakeCapabilitiesQuery.error?.message}`
-              : !uploadReady
-                ? "Cloud processing is unavailable, so uploads and new jobs are paused. Existing jobs remain available from Jobs."
-                : ""}
-            {(capabilitiesQuery.isError || intakeCapabilitiesQuery.isError) && (
-              <button
-                className="ml-2 underline"
-                onClick={() => {
-                  void capabilitiesQuery.refetch();
-                  void intakeCapabilitiesQuery.refetch();
-                }}
-              >
-                Retry
-              </button>
-            )}
-          </div>
-        )}
-        {/* File Upload */}
+      <form onSubmit={onSubmit} className="space-y-6">
         <Card title="Media File">
           <FileDropZone
-            onUploadComplete={handleUploadComplete}
-            onUploadError={handleUploadError}
-            onUploadStart={handleUploadStart}
-            disabled={submitting || !uploadReady}
+            onUploaded={handleUploaded}
+            onCleared={handleCleared}
+            disabled={createJob.isPending}
           />
         </Card>
 
-        {/* Job Configuration */}
-        <Card title="Job Configuration">
+        <Card title="Languages">
           <div className="space-y-4">
-            {/* Project Name */}
             <div>
-              <label htmlFor="projectName" className="block text-sm font-medium text-gray-700">
-                Project Name
-              </label>
-              <input
-                id="projectName"
-                type="text"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Enter project name"
-                maxLength={128}
-                required
-                aria-describedby={projectNameError ? "projectName-error" : undefined}
-                aria-invalid={!!projectNameError}
-                className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  projectNameError ? "border-red-300 focus:ring-red-500" : "border-gray-300"
-                }`}
-              />
-              <div className="mt-1 flex items-center justify-between">
-                {projectNameError ? (
-                  <p id="projectName-error" className="text-xs text-red-600">
-                    {projectNameError}
-                  </p>
-                ) : (
-                  <span />
-                )}
-                <p className="text-xs text-gray-400">{projectName.length}/128</p>
-              </div>
-            </div>
-
-            {/* Source Language */}
-            <div>
-              <label htmlFor="sourceLanguage" className="block text-sm font-medium text-gray-700">
-                Source Language
+              <label htmlFor="source" className="block text-sm font-medium text-gray-700">
+                Source language
               </label>
               <select
-                id="sourceLanguage"
-                value={sourceLanguage}
-                onChange={(e) => setSourceLanguage(e.target.value)}
+                id="source"
+                value={source}
+                onChange={(e) => {
+                  setSource(e.target.value);
+                  setTarget("");
+                }}
                 required
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">Select source language</option>
-                {languages.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.name}
+                {sources.map((l) => (
+                  <option key={l.code} value={l.code} lang={l.code} dir="auto">
+                    {l.name} ({l.code})
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Target Language */}
             <div>
-              <label htmlFor="targetLanguage" className="block text-sm font-medium text-gray-700">
-                Target Language
+              <label htmlFor="target" className="block text-sm font-medium text-gray-700">
+                Target language
               </label>
               <select
-                id="targetLanguage"
-                value={targetLanguage}
-                onChange={(e) => setTargetLanguage(e.target.value)}
+                id="target"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
                 required
-                aria-describedby={languageError ? "language-error" : undefined}
-                aria-invalid={!!languageError}
-                className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  languageError ? "border-red-300 focus:ring-red-500" : "border-gray-300"
-                }`}
+                disabled={!source}
+                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-50"
               >
-                <option value="">Select target language</option>
-                {languages.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.name}
-                  </option>
-                ))}
+                <option value="">
+                  {source ? "Select target language" : "Choose a source language first"}
+                </option>
+                {targets.map((l) => {
+                  const readiness = resolvePreset(rows, source, l.code)?.readiness;
+                  return (
+                    <option key={l.code} value={l.code} lang={l.code} dir="auto">
+                      {l.name} ({l.code}){readiness === "experimental" ? " — experimental" : ""}
+                    </option>
+                  );
+                })}
               </select>
-              {languageError && (
-                <p id="language-error" className="mt-1 text-xs text-red-600">
-                  {languageError}
-                </p>
-              )}
             </div>
+
+            {experimental && (
+              <p
+                role="status"
+                className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+              >
+                {EXPERIMENTAL_NOTE} You can still submit the job.
+              </p>
+            )}
           </div>
         </Card>
 
-        {/* Submit Error */}
         {submitError && (
           <div role="alert" className="rounded-md bg-red-50 p-4">
             <p className="text-sm text-red-700">{submitError}</p>
           </div>
         )}
 
-        {/* Upload Error (inline at form level) */}
-        {uploadError && !inputMediaPath && (
-          <div role="alert" className="rounded-md bg-yellow-50 p-4">
-            <p className="text-sm text-yellow-800">File upload issue: {uploadError}</p>
-          </div>
-        )}
-
-        {/* Submit */}
         <div className="flex justify-end">
-          <Button type="submit" disabled={isSubmitDisabled} loading={submitting} size="lg">
+          <Button type="submit" disabled={!canSubmit} loading={createJob.isPending} size="lg">
             Create Job
           </Button>
         </div>

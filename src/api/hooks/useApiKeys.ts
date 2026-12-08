@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { API_BASE_URL } from "@/lib/config";
-import { notifyUnauthorized } from "@/lib/auth/ensure-session";
+import { legacyFetch, parseList } from "@/api/legacy/fetch";
 
 /**
  * API keys hook — CRUD against `/api/keys` on api.trackdub.com.
@@ -27,36 +26,8 @@ export interface CreatedApiKey {
   plaintext: string;
 }
 
-async function apiFetch<T>(
-  path: string,
-  init: RequestInit & { errorMessage: string },
-): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...(init.headers ?? {}),
-    },
-    ...init,
-  });
-  if (res.status === 401) {
-    notifyUnauthorized();
-    throw new Error("Session expired.");
-  }
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? `${init.errorMessage} (${res.status}).`);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
-
-function parseList(raw: unknown): ApiKey[] {
-  if (Array.isArray(raw)) return raw as ApiKey[];
-  const items = (raw as { items?: unknown })?.items;
-  return Array.isArray(items) ? (items as ApiKey[]) : [];
-}
+const apiFetch = legacyFetch;
+const parseKeyList = (raw: unknown) => parseList<ApiKey>(raw);
 
 export const apiKeyKeys = {
   all: ["api-keys"] as const,
@@ -71,7 +42,7 @@ export function useApiKeys() {
         method: "GET",
         errorMessage: "Failed to load API keys",
       });
-      return parseList(raw);
+      return parseKeyList(raw);
     },
   });
 }

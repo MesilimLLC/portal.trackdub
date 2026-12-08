@@ -1,294 +1,203 @@
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  MAX_UPLOAD_BYTES,
+  validateUpload,
+  type UploadRejection,
+} from "../../../amplify/shared/upload";
+import { putFile, reserveUpload, sha256Hex } from "@/api/jobs/upload";
+import { formatBytes } from "@/api/jobs/types";
 import { Button } from "@/components/portal";
-import { apiUpload } from "@/api/runtime";
 
-const ALLOWED_EXTENSIONS = new Set([
-  ".mp4",
-  ".mkv",
-  ".mov",
-  ".avi",
-  ".webm",
-  ".mp3",
-  ".wav",
-  ".flac",
-  ".ogg",
-]);
+export type UploadedInput = { uploadId: string; fileName: string; sizeBytes: number };
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // Must match api.trackdub Worker limit.
+type Phase = "hashing" | "uploading" | "done" | "failed";
+type Draft = { file: File; phase: Phase; progress: number; error?: string; uploadId?: string };
 
-export interface UploadResult {
-  inputMediaPath: string;
-  fileName: string;
-  fileSize: number;
+export function rejectionMessage(reason: UploadRejection): string {
+  switch (reason) {
+    case "type":
+      return "Only MP4 video files are supported.";
+    case "empty":
+      return "That file is empty.";
+    case "size":
+      return `That file is larger than ${formatBytes(MAX_UPLOAD_BYTES)}.`;
+  }
 }
 
-export interface FileDropZoneProps {
-  onUploadComplete: (result: UploadResult) => void;
-  onUploadError: (error: string) => void;
-  onUploadStart?: () => void;
+/** Browsers sometimes leave `type` empty for .mp4 files. */
+export function contentTypeOf(file: File): string {
+  return file.type || (file.name.toLowerCase().endsWith(".mp4") ? "video/mp4" : "");
+}
+
+type Props = {
+  onUploaded: (input: UploadedInput) => void;
+  onCleared: () => void;
   disabled?: boolean;
-}
+};
 
-/** Formats bytes into a human-readable string (KB, MB, or GB) with 1 decimal. */
-export function formatFileSize(bytes: number): string {
-  if (bytes >= 1024 * 1024 * 1024) {
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-  }
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  return `${(bytes / 1024).toFixed(1)} KB`;
-}
+/**
+ * Validates the file in the browser, asks the backend for a presigned URL
+ * bound to the file's size and checksum, and uploads with progress. A failed
+ * or canceled upload stays as a draft with retry and discard.
+ */
+export function FileDropZone({ onUploaded, onCleared, disabled = false }: Props) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [rejection, setRejection] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-/** Validates file extension against allowed set. */
-export function isValidExtension(fileName: string): boolean {
-  const ext = fileName.slice(fileName.lastIndexOf(".")).toLowerCase();
-  return ALLOWED_EXTENSIONS.has(ext);
-}
+  useEffect(() => () => abortRef.current?.abort(), []);
 
-/** Validates file size is within the Worker upload limit. */
-export function isValidSize(size: number): boolean {
-  return size > 0 && size <= MAX_FILE_SIZE;
-}
-
-export function FileDropZone({
-  onUploadComplete,
-  onUploadError,
-  onUploadStart,
-  disabled = false,
-}: FileDropZoneProps) {
-  const [dragOver, setDragOver] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [progress, setProgress] = useState<number>(0);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploaded, setUploaded] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const xhrRef = useRef<XMLHttpRequest | null>(null);
-
-  const validateFile = useCallback((file: File): string | null => {
-    if (!isValidExtension(file.name)) {
-      const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-      return `Unsupported file type "${ext}". Accepted: ${[...ALLOWED_EXTENSIONS].join(", ")}`;
-    }
-    if (!isValidSize(file.size)) {
-      return `File size (${formatFileSize(file.size)}) exceeds the 100 MB limit.`;
-    }
-    return null;
-  }, []);
-
-  const uploadFile = useCallback(
+  const run = useCallback(
     async (file: File) => {
-      setUploading(true);
-      setUploadError(null);
-      setProgress(0);
-      onUploadStart?.();
-
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const patch = (p: Partial<Draft>) =>
+        setDraft((d) => (d && d.file === file ? { ...d, ...p } : d));
       try {
-        const response = await apiUpload(file, setProgress, (xhr) => {
-          xhrRef.current = xhr;
+        patch({ phase: "hashing", progress: 0, error: undefined });
+        const checksum = await sha256Hex(file, (f) => patch({ progress: f }), controller.signal);
+        const reserved = await reserveUpload(file, checksum);
+        patch({ phase: "uploading", progress: 0, uploadId: reserved.uploadId });
+        await putFile(reserved, file, (f) => patch({ progress: f }), controller.signal);
+        patch({ phase: "done", progress: 1 });
+        onUploaded({ uploadId: reserved.uploadId, fileName: file.name, sizeBytes: file.size });
+      } catch (err) {
+        const aborted = err instanceof DOMException && err.name === "AbortError";
+        patch({
+          phase: "failed",
+          error: aborted
+            ? "Upload canceled."
+            : err instanceof Error
+              ? err.message
+              : "Upload failed.",
         });
-        setUploaded(true);
-        onUploadComplete({
-          inputMediaPath: response.filePath,
-          fileName: response.fileName,
-          fileSize: response.fileSize,
-        });
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        const message = error instanceof Error ? error.message : "Upload failed. Retry.";
-        setUploadError(message);
-        onUploadError(message);
-      } finally {
-        setUploading(false);
-        xhrRef.current = null;
+        onCleared();
       }
     },
-    [onUploadComplete, onUploadError, onUploadStart],
+    [onUploaded, onCleared],
   );
 
-  const handleFile = useCallback(
-    (file: File) => {
-      const error = validateFile(file);
-      if (error) {
-        setUploadError(error);
-        onUploadError(error);
-        return;
-      }
-      setSelectedFile(file);
-      setUploadError(null);
-      setUploaded(false);
-      uploadFile(file);
-    },
-    [validateFile, uploadFile, onUploadError],
-  );
-
-  const handleDrop = useCallback(
-    (e: DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      setDragOver(false);
-      if (disabled || uploading) return;
-
-      const file = e.dataTransfer.files[0];
-      if (file) handleFile(file);
-    },
-    [disabled, uploading, handleFile],
-  );
-
-  const handleDragOver = useCallback(
-    (e: DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      if (!disabled && !uploading) setDragOver(true);
-    },
-    [disabled, uploading],
-  );
-
-  const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragOver(false);
-  }, []);
-
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) handleFile(file);
-      // Reset input so the same file can be re-selected
-      e.target.value = "";
-    },
-    [handleFile],
-  );
-
-  const handleRetry = useCallback(() => {
-    if (selectedFile) {
-      uploadFile(selectedFile);
+  function accept(file: File | undefined) {
+    if (!file || disabled) return;
+    const check = validateUpload({ contentType: contentTypeOf(file), sizeBytes: file.size });
+    if (!check.ok) {
+      setRejection(rejectionMessage(check.reason));
+      return;
     }
-  }, [selectedFile, uploadFile]);
+    setRejection(null);
+    setDraft({ file, phase: "hashing", progress: 0 });
+    void run(file);
+  }
 
-  const handleBrowseClick = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
+  function discard() {
+    abortRef.current?.abort();
+    setDraft(null);
+    setRejection(null);
+    onCleared();
+    if (inputRef.current) inputRef.current.value = "";
+  }
 
-  const acceptStr = [...ALLOWED_EXTENSIONS].join(",");
+  const busy = draft?.phase === "hashing" || draft?.phase === "uploading";
 
   return (
     <div className="space-y-3">
-      <div
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        className={`relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 transition-colors ${
-          dragOver
-            ? "border-indigo-400 bg-indigo-50"
-            : uploaded
-              ? "border-green-300 bg-green-50"
-              : "border-gray-300 bg-gray-50 hover:border-gray-400"
-        } ${disabled || uploading ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
-        role="region"
-        aria-label="File upload drop zone"
-        onClick={!uploading && !disabled ? handleBrowseClick : undefined}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={acceptStr}
-          onChange={handleInputChange}
-          className="hidden"
-          aria-label="Select media file"
-          disabled={disabled || uploading}
-        />
-
-        {!selectedFile && !uploadError && (
-          <>
-            <svg
-              className="mb-3 h-10 w-10 text-gray-400"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
-              />
-            </svg>
-            <p className="text-sm text-gray-600">
-              Drag and drop a media file here, or{" "}
-              <span className="font-medium text-indigo-600">browse</span>
-            </p>
-            <p className="mt-1 text-xs text-gray-500">
-              Supported: MP4, MKV, MOV, AVI, WebM, MP3, WAV, FLAC, OGG (max 100 MB)
-            </p>
-          </>
-        )}
-
-        {selectedFile && !uploadError && (
-          <div className="w-full text-center">
-            <p className="text-sm font-medium text-gray-900">{selectedFile.name}</p>
-            <p className="text-xs text-gray-500">{formatFileSize(selectedFile.size)}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Progress bar + cancel */}
-      {uploading && (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs text-gray-600">
-            <span>Uploading{selectedFile ? ` ${selectedFile.name}` : "..."}</span>
-            <span>{progress}%</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
-            <div
-              className="h-full rounded-full bg-indigo-600 transition-all duration-200"
-              style={{ width: `${progress}%` }}
-              role="progressbar"
-              aria-valuenow={progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Upload progress"
+      {!draft && (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            accept(e.dataTransfer.files[0]);
+          }}
+          className={`rounded-md border-2 border-dashed p-8 text-center ${dragging ? "border-indigo-500 bg-indigo-50" : "border-gray-300"}`}
+        >
+          <p className="text-sm text-gray-700">Drag an MP4 video here, or</p>
+          <label className="mt-2 inline-block cursor-pointer text-sm font-medium text-indigo-700 underline focus-within:ring-2">
+            choose a file
+            <input
+              ref={inputRef}
+              type="file"
+              accept="video/mp4,.mp4"
+              className="sr-only"
+              disabled={disabled}
+              onChange={(e) => accept(e.target.files?.[0])}
             />
-          </div>
-          <div className="flex justify-end">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                xhrRef.current?.abort();
-                setUploadError("Upload cancelled.");
-                onUploadError("Upload cancelled.");
-              }}
-            >
-              Cancel upload
-            </Button>
-          </div>
+          </label>
+          <p className="mt-2 text-xs text-gray-500">
+            MP4 only, up to {formatBytes(MAX_UPLOAD_BYTES)}.
+          </p>
         </div>
       )}
 
-      {/* Upload complete indicator */}
-      {uploaded && !uploading && !uploadError && (
-        <p className="flex items-center gap-1 text-sm text-green-600">
-          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-            <path
-              fillRule="evenodd"
-              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-              clipRule="evenodd"
-            />
-          </svg>
-          Upload complete
+      {rejection && (
+        <p role="alert" className="text-sm text-red-700">
+          {rejection}
         </p>
       )}
 
-      {/* Error state */}
-      {uploadError && (
-        <div role="alert" className="space-y-2">
-          <p className="text-sm text-red-600">{uploadError}</p>
-          {selectedFile && !uploading && (
-            <Button variant="secondary" size="sm" onClick={handleRetry}>
-              Retry upload
-            </Button>
+      {draft && (
+        <div className="space-y-2 rounded-md border border-gray-200 p-4" aria-live="polite">
+          <div className="flex items-center justify-between gap-3">
+            <p className="truncate text-sm font-medium text-gray-900" title={draft.file.name}>
+              {draft.file.name}
+            </p>
+            <p className="shrink-0 text-xs text-gray-500">{formatBytes(draft.file.size)}</p>
+          </div>
+          {(busy || draft.phase === "done") && (
+            <>
+              <div
+                role="progressbar"
+                aria-label={draft.phase === "hashing" ? "Preparing file" : "Upload progress"}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(draft.progress * 100)}
+                className="h-2 overflow-hidden rounded bg-gray-100"
+              >
+                <div
+                  className="h-full bg-indigo-600 transition-all"
+                  style={{ width: `${Math.round(draft.progress * 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-gray-600">
+                {draft.phase === "hashing" && "Preparing file…"}
+                {draft.phase === "uploading" && `Uploading… ${Math.round(draft.progress * 100)}%`}
+                {draft.phase === "done" && "Upload complete."}
+              </p>
+            </>
           )}
+          {draft.phase === "failed" && (
+            <p role="alert" className="text-sm text-red-700">
+              {draft.error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            {busy && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => abortRef.current?.abort()}
+              >
+                Cancel upload
+              </Button>
+            )}
+            {draft.phase === "failed" && (
+              <Button type="button" size="sm" onClick={() => void run(draft.file)}>
+                Retry upload
+              </Button>
+            )}
+            {!busy && (
+              <Button type="button" size="sm" variant="secondary" onClick={discard}>
+                {draft.phase === "done" ? "Remove file" : "Discard"}
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </div>

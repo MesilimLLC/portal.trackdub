@@ -10,7 +10,14 @@ export type JobMessage = {
   preset: string;
 };
 
-export const JOB_MESSAGE_KEYS = ["jobId", "ownerId", "inputKey", "source", "target", "preset"] as const;
+export const JOB_MESSAGE_KEYS = [
+  "jobId",
+  "ownerId",
+  "inputKey",
+  "source",
+  "target",
+  "preset",
+] as const;
 
 /** Builds a message with exactly the fixed key set; nothing else is copied. */
 export function buildJobMessage(

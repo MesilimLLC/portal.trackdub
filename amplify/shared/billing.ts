@@ -81,10 +81,7 @@ function statusFor(ev: StripeEventLite): string | undefined {
   }
 }
 
-function derive(
-  subs: Record<string, SubscriptionState>,
-  lastEventCreated: number,
-): Entitlement {
+function derive(subs: Record<string, SubscriptionState>, lastEventCreated: number): Entitlement {
   const active = Object.values(subs)
     .filter((s) => ACTIVE_STATUSES.has(s.status))
     .sort((a, b) => (b.periodEnd ?? 0) - (a.periodEnd ?? 0) || (a.plan < b.plan ? -1 : 1));

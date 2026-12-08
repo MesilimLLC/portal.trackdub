@@ -84,7 +84,10 @@ export const Route = createRootRouteWithContext<{
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Trackdub Portal" },
-      { name: "description", content: "Trackdub admin portal — manage users, licenses, API keys, and jobs." },
+      {
+        name: "description",
+        content: "Trackdub admin portal — manage users, licenses, API keys, and jobs.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Trackdub Portal" },
       { property: "og:description", content: "Trackdub admin portal." },
@@ -135,11 +138,11 @@ function RootComponent() {
       void queryClient.cancelQueries();
       queryClient.clear();
       const here =
-        typeof window !== "undefined"
-          ? window.location.pathname + window.location.search
-          : "/";
-      const onAuthRoute = here.startsWith("/login") ||
+        typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
+      const onAuthRoute =
+        here.startsWith("/login") ||
         here.startsWith("/forgot-password") ||
+        here.startsWith("/sign-up") ||
         here.startsWith("/reset-password");
       if (onAuthRoute) return;
       void router.navigate({

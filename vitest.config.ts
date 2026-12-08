@@ -11,6 +11,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // The embedded-metric log lines are expected output, not noise worth reading.
+    onConsoleLog: (log) => (log.includes("\"_aws\"") ? false : undefined),
     include: ["test/**/*.test.{ts,tsx}", "amplify/**/*.test.ts", "src/**/*.test.{ts,tsx}"],
   },
 });

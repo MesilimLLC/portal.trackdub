@@ -1,54 +1,47 @@
 import { useNavigate } from "@/lib/router-compat";
 import { Card, Button } from "@/components/portal";
-import { useJobsList } from "@/api/hooks/useJobs";
+import { STATUS_LABEL, type JobView } from "@/api/jobs/types";
+import { LanguageText } from "@/features/jobs/JobsListPage";
 
-interface ActiveJobsCardProps {
-  count: number;
-}
-
-export function ActiveJobsCard({ count }: ActiveJobsCardProps) {
+export function ActiveJobsCard({ jobs }: { jobs: JobView[] }) {
   const navigate = useNavigate();
-  const jobsQuery = useJobsList({ status: "Running" });
-  const activeJobs = jobsQuery.data?.items ?? [];
-
   return (
     <Card title="Active Jobs">
       <div className="space-y-4">
         <div className="flex items-baseline gap-2">
-          <span className="font-mono text-5xl font-bold" style={{ color: "#1c1c1a", letterSpacing: "-0.03em" }}>
-            {count}
+          <span
+            className="font-mono text-5xl font-bold"
+            style={{ color: "#1c1c1a", letterSpacing: "-0.03em" }}
+          >
+            {jobs.length}
           </span>
           <span className="text-xs" style={{ color: "#8a8a82" }}>
-            {count === 1 ? "job" : "jobs"} processing
+            {jobs.length === 1 ? "job" : "jobs"} in progress
           </span>
         </div>
-
-        {activeJobs.length > 0 && (
-          <div className="max-h-32 space-y-1 overflow-y-auto">
-            {activeJobs.slice(0, 3).map((job) => (
-              <div
+        {jobs.length > 0 && (
+          <ul className="max-h-32 space-y-1 overflow-y-auto">
+            {jobs.slice(0, 3).map((job) => (
+              <li
                 key={job.id}
                 className="flex items-center justify-between px-2 py-1.5 text-xs"
                 style={{ background: "#f5f3ee", borderLeft: "2px solid #c17f3a" }}
               >
                 <span className="truncate font-medium" style={{ color: "#1c1c1a" }}>
-                  {job.projectName}
+                  <LanguageText code={job.source} /> → <LanguageText code={job.target} />
                 </span>
-                {job.progress !== null && (
-                  <span className="ml-2 shrink-0 font-mono text-[10px]" style={{ color: "#8a8a82" }}>
-                    {job.progress}%
-                  </span>
-                )}
-              </div>
+                <span className="ml-2 shrink-0 font-mono text-[10px]" style={{ color: "#8a8a82" }}>
+                  {STATUS_LABEL[job.status]}
+                </span>
+              </li>
             ))}
-            {activeJobs.length > 3 && (
-              <p className="text-[10px] font-mono" style={{ color: "#8a8a82" }}>
-                +{activeJobs.length - 3} more
-              </p>
+            {jobs.length > 3 && (
+              <li className="font-mono text-[10px]" style={{ color: "#8a8a82" }}>
+                +{jobs.length - 3} more
+              </li>
             )}
-          </div>
+          </ul>
         )}
-
         <Button variant="secondary" size="sm" onClick={() => navigate("/jobs")} className="w-full">
           View All Jobs
         </Button>

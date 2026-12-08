@@ -31,7 +31,8 @@ export function validateCatalog(rows: LanguagePair[]): CatalogError[] {
     const key = `${r.source}\u0000${r.target}`;
     const prev = seen.get(key);
     if (prev === undefined) seen.set(key, r.preset);
-    else if (prev !== r.preset) errors.push({ kind: "conflicting_preset", source: r.source, target: r.target });
+    else if (prev !== r.preset)
+      errors.push({ kind: "conflicting_preset", source: r.source, target: r.target });
     else errors.push({ kind: "duplicate_pair", source: r.source, target: r.target });
   }
   return errors;

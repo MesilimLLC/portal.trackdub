@@ -20,5 +20,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run test
+      - name: Amplify smoke checks (synth, IAM, guest access, secrets)
+        run: bun run ci:smoke
       - run: bun run lint:changed
       - run: bun run build

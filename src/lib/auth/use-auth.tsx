@@ -17,7 +17,7 @@ type AuthContextValue = {
   session: Session | null;
   user: Session["user"] | null;
   error: Error | null;
-  /** Force a re-read of GET /api/auth/session. */
+  /** Force a re-read of the Cognito session. */
   refresh: () => Promise<Session | null>;
   /** Local-only: update after sign-in / sign-out so React re-renders. */
   setLocalSession: (session: Session | null) => void;

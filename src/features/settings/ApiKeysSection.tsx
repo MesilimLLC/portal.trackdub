@@ -51,8 +51,8 @@ export function ApiKeysSection() {
     <Card title="API Keys">
       <div className="space-y-6">
         <p className="text-sm text-gray-600">
-          Generate keys for programmatic access to the Trackdub API. The
-          plaintext value is shown once at creation — store it somewhere safe.
+          Generate keys for programmatic access to the Trackdub API. The plaintext value is shown
+          once at creation — store it somewhere safe.
         </p>
 
         {/* Create form */}
@@ -72,9 +72,7 @@ export function ApiKeysSection() {
 
         {createKey.isError && (
           <p role="alert" className="text-sm text-red-600">
-            {createKey.error instanceof Error
-              ? createKey.error.message
-              : "Failed to create key."}
+            {createKey.error instanceof Error ? createKey.error.message : "Failed to create key."}
           </p>
         )}
 
@@ -115,9 +113,7 @@ export function ApiKeysSection() {
                   <p className="truncate text-sm font-medium text-gray-900">
                     {k.name}
                     {k.prefix ? (
-                      <span className="ml-2 font-mono text-xs text-gray-500">
-                        {k.prefix}…
-                      </span>
+                      <span className="ml-2 font-mono text-xs text-gray-500">{k.prefix}…</span>
                     ) : null}
                   </p>
                   <p className="text-xs text-gray-500">
@@ -143,9 +139,7 @@ export function ApiKeysSection() {
                     }}
                     disabled={revokeKey.isPending && revokeKey.variables === k.id}
                   >
-                    {revokeKey.isPending && revokeKey.variables === k.id
-                      ? "Revoking…"
-                      : "Revoke"}
+                    {revokeKey.isPending && revokeKey.variables === k.id ? "Revoking…" : "Revoke"}
                   </Button>
                 )}
               </li>

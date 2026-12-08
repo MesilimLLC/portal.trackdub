@@ -1,5 +1,17 @@
-export { authClient } from "./auth-client";
-export { authService, SessionTransientError, type Session, type SessionUser } from "./auth-service";
+export {
+  authService,
+  SessionTransientError,
+  type AuthResult,
+  type Session,
+  type SessionUser,
+  type SocialProvider,
+} from "./auth-service";
+export {
+  GENERIC_CREDENTIALS_MESSAGE,
+  denialFromSearch,
+  mapAuthError,
+  signupDeniedMessage,
+} from "./messages";
 export {
   ensureSession,
   getSessionStatus,

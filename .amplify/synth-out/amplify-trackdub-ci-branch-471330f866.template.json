@@ -1,0 +1,1173 @@
+{
+ "Description": "{\"createdOn\":\"Windows\",\"createdBy\":\"AmplifyPipelineDeploy\",\"createdWith\":\"1.25.1\",\"stackType\":\"root\",\"metadata\":{}}",
+ "Metadata": {
+  "AWS::Amplify::Platform": {
+   "version": "1",
+   "stackOutputs": [
+    "deploymentType",
+    "region"
+   ]
+  },
+  "AWS::Amplify::Auth": {
+   "version": "1",
+   "stackOutputs": [
+    "userPoolId",
+    "webClientId",
+    "identityPoolId",
+    "authRegion",
+    "allowUnauthenticatedIdentities",
+    "signupAttributes",
+    "usernameAttributes",
+    "verificationMechanisms",
+    "passwordPolicyMinLength",
+    "passwordPolicyRequirements",
+    "mfaConfiguration",
+    "mfaTypes",
+    "passwordlessOptions",
+    "socialProviders",
+    "oauthCognitoDomain",
+    "oauthScope",
+    "oauthRedirectSignIn",
+    "oauthRedirectSignOut",
+    "oauthResponseType",
+    "oauthClientId",
+    "groups"
+   ]
+  },
+  "AWS::Amplify::Function": {
+   "version": "1",
+   "stackOutputs": [
+    "definedFunctions"
+   ]
+  },
+  "AWS::Amplify::GraphQL": {
+   "version": "1",
+   "stackOutputs": [
+    "awsAppsyncApiId",
+    "awsAppsyncApiEndpoint",
+    "awsAppsyncAuthenticationType",
+    "awsAppsyncRegion",
+    "amplifyApiModelSchemaS3Uri",
+    "awsAppsyncAdditionalAuthenticationTypes"
+   ]
+  },
+  "AWS::Amplify::Custom": {
+   "version": "1",
+   "stackOutputs": [
+    "customOutputs"
+   ]
+  },
+  "AWS::Amplify::Storage": {
+   "version": "1",
+   "stackOutputs": [
+    "buckets",
+    "storageRegion",
+    "bucketName"
+   ]
+  }
+ },
+ "Outputs": {
+  "deploymentType": {
+   "Value": "branch"
+  },
+  "region": {
+   "Value": {
+    "Ref": "AWS::Region"
+   }
+  },
+  "userPoolId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "auth179371D7",
+     "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthUserPool0C4FF784Ref"
+    ]
+   }
+  },
+  "webClientId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "auth179371D7",
+     "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthUserPoolAppClientF6E46CBDRef"
+    ]
+   }
+  },
+  "identityPoolId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "auth179371D7",
+     "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+    ]
+   }
+  },
+  "authRegion": {
+   "Value": {
+    "Ref": "AWS::Region"
+   }
+  },
+  "allowUnauthenticatedIdentities": {
+   "Value": "false"
+  },
+  "signupAttributes": {
+   "Value": "[\"email\"]"
+  },
+  "usernameAttributes": {
+   "Value": "[\"email\"]"
+  },
+  "verificationMechanisms": {
+   "Value": "[\"email\"]"
+  },
+  "passwordPolicyMinLength": {
+   "Value": "12"
+  },
+  "passwordPolicyRequirements": {
+   "Value": "[\"REQUIRES_NUMBERS\",\"REQUIRES_LOWERCASE\",\"REQUIRES_UPPERCASE\"]"
+  },
+  "mfaConfiguration": {
+   "Value": "OFF"
+  },
+  "mfaTypes": {
+   "Value": "[]"
+  },
+  "passwordlessOptions": {
+   "Value": ""
+  },
+  "socialProviders": {
+   "Value": "[\"GOOGLE\",\"SIGN_IN_WITH_APPLE\",\"Microsoft\"]"
+  },
+  "oauthCognitoDomain": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      {
+       "Fn::GetAtt": [
+        "auth179371D7",
+        "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthUserPoolUserPoolDomain19DC5BAERef"
+       ]
+      },
+      ".auth.",
+      {
+       "Ref": "AWS::Region"
+      },
+      ".amazoncognito.com"
+     ]
+    ]
+   }
+  },
+  "oauthScope": {
+   "Value": "[\"openid\",\"email\",\"profile\"]"
+  },
+  "oauthRedirectSignIn": {
+   "Value": "http://localhost:5173/"
+  },
+  "oauthRedirectSignOut": {
+   "Value": "http://localhost:5173/"
+  },
+  "oauthResponseType": {
+   "Value": "code"
+  },
+  "oauthClientId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "auth179371D7",
+     "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthUserPoolAppClientF6E46CBDRef"
+    ]
+   }
+  },
+  "groups": {
+   "Value": "[{\"admin\":{\"precedence\":0}}]"
+  },
+  "definedFunctions": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "[\"",
+      {
+       "Fn::GetAtt": [
+        "auth179371D7",
+        "Outputs.amplifytrackdubcibranch471330f866authpresignuplambda88962E7ARef"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "auth179371D7",
+        "Outputs.amplifytrackdubcibranch471330f866authpostconfirmationlambda0095BCDDRef"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "data7552DF31",
+        "Outputs.amplifytrackdubcibranch471330f866datareserveuploadlambdaC50930DCRef"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "data7552DF31",
+        "Outputs.amplifytrackdubcibranch471330f866datacreatejoblambda376F674ERef"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "data7552DF31",
+        "Outputs.amplifytrackdubcibranch471330f866datacanceljoblambda7DCEFF58Ref"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "data7552DF31",
+        "Outputs.amplifytrackdubcibranch471330f866dataartifacturllambda34764D4ERef"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "data7552DF31",
+        "Outputs.amplifytrackdubcibranch471330f866datainvitationslambdaE553E486Ref"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "data7552DF31",
+        "Outputs.amplifytrackdubcibranch471330f866databillinglambdaF577DFE4Ref"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "statusingest5C48ECBD",
+        "Outputs.amplifytrackdubcibranch471330f866statusingeststatusingestlambdaFA6B91D4Ref"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "reconcile9F4A0A88",
+        "Outputs.amplifytrackdubcibranch471330f866reconcilereconcilelambdaD5B04D58Ref"
+       ]
+      },
+      "\",\"",
+      {
+       "Fn::GetAtt": [
+        "stripewebhookD64DF0AC",
+        "Outputs.amplifytrackdubcibranch471330f866stripewebhookstripewebhooklambda6A06BA4FRef"
+       ]
+      },
+      "\"]"
+     ]
+    ]
+   }
+  },
+  "awsAppsyncApiId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "data7552DF31",
+     "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    ]
+   }
+  },
+  "awsAppsyncApiEndpoint": {
+   "Value": {
+    "Fn::GetAtt": [
+     "data7552DF31",
+     "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678GraphQLUrl"
+    ]
+   }
+  },
+  "awsAppsyncAuthenticationType": {
+   "Value": "AMAZON_COGNITO_USER_POOLS"
+  },
+  "awsAppsyncRegion": {
+   "Value": {
+    "Ref": "AWS::Region"
+   }
+  },
+  "amplifyApiModelSchemaS3Uri": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "s3://",
+      {
+       "Fn::Select": [
+        0,
+        {
+         "Fn::Split": [
+          "/",
+          {
+           "Fn::Select": [
+            5,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Fn::GetAtt": [
+                "data7552DF31",
+                "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataAmplifyCodegenAssetsAmplifyCodegenAssetsDeploymentCustomResource1536MiB61C11EFCDestinationBucketArn"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "/model-schema.graphql"
+     ]
+    ]
+   }
+  },
+  "awsAppsyncAdditionalAuthenticationTypes": {
+   "Value": "AWS_IAM"
+  },
+  "customOutputs": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "{\"custom\":{\"stripeWebhookUrl\":\"",
+      {
+       "Fn::GetAtt": [
+        "stripewebhookD64DF0AC",
+        "Outputs.amplifytrackdubcibranch471330f866stripewebhookstripewebhooklambdaFunctionUrl2F42D43BFunctionUrl"
+       ]
+      },
+      "\",\"portalOrigin\":\"http://localhost:5173\"},\"version\":\"1.4\"}"
+     ]
+    ]
+   }
+  },
+  "storageRegion": {
+   "Value": {
+    "Ref": "AWS::Region"
+   }
+  },
+  "bucketName": {
+   "Value": {
+    "Fn::GetAtt": [
+     "storage0EC3F24A",
+     "Outputs.amplifytrackdubcibranch471330f866storagetrackdubJobsBucketE61854D9Ref"
+    ]
+   }
+  },
+  "buckets": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "[\"{\\\"name\\\":\\\"trackdubJobs\\\",\\\"bucketName\\\":\\\"",
+      {
+       "Fn::GetAtt": [
+        "storage0EC3F24A",
+        "Outputs.amplifytrackdubcibranch471330f866storagetrackdubJobsBucketE61854D9Ref"
+       ]
+      },
+      "\\\",\\\"storageRegion\\\":\\\"",
+      {
+       "Ref": "AWS::Region"
+      },
+      "\\\"}\"]"
+     ]
+    ]
+   }
+  }
+ },
+ "Resources": {
+  "AmplifyBranchLinkerCustomResourceLambdaServiceRole3DDCBC03": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "AmplifyBranchLinkerCustomResourceLambdaServiceRoleDefaultPolicy86099CA1": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "amplify:GetBranch",
+        "amplify:UpdateBranch"
+       ],
+       "Effect": "Allow",
+       "Resource": "arn:aws:amplify:*:*:apps/trackdub/branches/ci"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "AmplifyBranchLinkerCustomResourceLambdaServiceRoleDefaultPolicy86099CA1",
+    "Roles": [
+     {
+      "Ref": "AmplifyBranchLinkerCustomResourceLambdaServiceRole3DDCBC03"
+     }
+    ]
+   }
+  },
+  "AmplifyBranchLinkerCustomResourceLambda582AC093": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+     },
+     "S3Key": "61b3f4eec0276da54b0821ac06976569d22886ba1e1139917c485d3fae335d17.zip"
+    },
+    "Handler": "index.handler",
+    "Role": {
+     "Fn::GetAtt": [
+      "AmplifyBranchLinkerCustomResourceLambdaServiceRole3DDCBC03",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "Timeout": 10
+   },
+   "DependsOn": [
+    "AmplifyBranchLinkerCustomResourceLambdaServiceRoleDefaultPolicy86099CA1",
+    "AmplifyBranchLinkerCustomResourceLambdaServiceRole3DDCBC03"
+   ]
+  },
+  "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRole92A035EB": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRoleDefaultPolicy38AAE412": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "AmplifyBranchLinkerCustomResourceLambda582AC093",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "AmplifyBranchLinkerCustomResourceLambda582AC093",
+             "Arn"
+            ]
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "lambda:GetFunction",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "AmplifyBranchLinkerCustomResourceLambda582AC093",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRoleDefaultPolicy38AAE412",
+    "Roles": [
+     {
+      "Ref": "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRole92A035EB"
+     }
+    ]
+   }
+  },
+  "AmplifyBranchLinkerCustomResourceProviderframeworkonEvent3B23F900": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+     },
+     "S3Key": "5c9fd00ba20b9f0f8161f2bd2ccae0f9c29df2b76d34155b8bf281abc354adc8.zip"
+    },
+    "Description": "AWS CDK resource provider framework - onEvent (amplify-trackdub-ci-branch-471330f866/AmplifyBranchLinker/CustomResourceProvider)",
+    "Environment": {
+     "Variables": {
+      "USER_ON_EVENT_FUNCTION_ARN": {
+       "Fn::GetAtt": [
+        "AmplifyBranchLinkerCustomResourceLambda582AC093",
+        "Arn"
+       ]
+      }
+     }
+    },
+    "Handler": "framework.onEvent",
+    "LoggingConfig": {
+     "ApplicationLogLevel": "FATAL",
+     "LogFormat": "JSON"
+    },
+    "Role": {
+     "Fn::GetAtt": [
+      "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRole92A035EB",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs24.x",
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "Timeout": 900
+   },
+   "DependsOn": [
+    "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRoleDefaultPolicy38AAE412",
+    "AmplifyBranchLinkerCustomResourceProviderframeworkonEventServiceRole92A035EB"
+   ]
+  },
+  "AmplifyBranchLinkerCustomResource96E36FC1": {
+   "Type": "Custom::AmplifyBranchLinkerResource",
+   "Properties": {
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "AmplifyBranchLinkerCustomResourceProviderframeworkonEvent3B23F900",
+      "Arn"
+     ]
+    },
+    "appId": "trackdub",
+    "branchName": "ci"
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "auth179371D7": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/5beb3b1c81e5d75bde4a03ef56809e75310d5864a7ae08ddba0c8b8072235853.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "data7552DF31": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Parameters": {
+     "referencetoamplifytrackdubcibranch471330f866storageNestedStackstorageNestedStackResource9190C31EOutputsamplifytrackdubcibranch471330f866storagetrackdubJobsBucketE61854D9Arn": {
+      "Fn::GetAtt": [
+       "storage0EC3F24A",
+       "Outputs.amplifytrackdubcibranch471330f866storagetrackdubJobsBucketE61854D9Arn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866storageNestedStackstorageNestedStackResource9190C31EOutputsamplifytrackdubcibranch471330f866storagetrackdubJobsBucketE61854D9Ref": {
+      "Fn::GetAtt": [
+       "storage0EC3F24A",
+       "Outputs.amplifytrackdubcibranch471330f866storagetrackdubJobsBucketE61854D9Ref"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthUserPool0C4FF784Ref": {
+      "Fn::GetAtt": [
+       "auth179371D7",
+       "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthUserPool0C4FF784Ref"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref": {
+      "Fn::GetAtt": [
+       "auth179371D7",
+       "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref": {
+      "Fn::GetAtt": [
+       "auth179371D7",
+       "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref": {
+      "Fn::GetAtt": [
+       "auth179371D7",
+       "Outputs.amplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+      ]
+     }
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/7745c35ecf65ee1cf23f9bd4a82bfda1dbedf82063287b6c3f804e4058d0e4eb.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "storage0EC3F24A": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/8578436ca609966646095ce476175565ba16e7362071d72b769b1bf902220c51.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "statusingest5C48ECBD": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Parameters": {
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplify7D9509AD": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplifyDataJobJobTableAD73D67FTableArn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330FC8E03D": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordUsageRecordTable2A81CD1ETableArn"
+      ]
+     }
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/7f336cf4d494a8e6b626fb3fa8f108b42cdcb533e353e9836da08bc33a3cd8b7.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "reconcile9F4A0A88": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Parameters": {
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplify7D9509AD": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplifyDataJobJobTableAD73D67FTableArn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f864FD02D72": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigAppConfigTableE7EF7496TableArn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330FC8E03D": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordUsageRecordTable2A81CD1ETableArn"
+      ]
+     }
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/c7bfd9e1007ab3d471fad9de010d9f961a10c44f462c64a2929788dd14df5f3a.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "stripewebhookD64DF0AC": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Parameters": {
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataStripeEventNestedStackStripeEventNestedStackResourceC37CA1BDOutputsamplifytrackdubcibranch47133081E896F": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataStripeEventNestedStackStripeEventNestedStackResourceC37CA1BDOutputsamplifytrackdubcibranch471330f866dataamplifyDataStripeEventStripeEventTable5CF37407TableArn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUserProfileNestedStackUserProfileNestedStackResource60E6DA9COutputsamplifytrackdubcibranch47133DD61167D": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataUserProfileNestedStackUserProfileNestedStackResource60E6DA9COutputsamplifytrackdubcibranch471330f866dataamplifyDataUserProfileUserProfileTable2FEBD398TableArn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataEntitlementNestedStackEntitlementNestedStackResource04EFDEF5Outputsamplifytrackdubcibranch47133CD52AFE6": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataEntitlementNestedStackEntitlementNestedStackResource04EFDEF5Outputsamplifytrackdubcibranch471330f866dataamplifyDataEntitlementEntitlementTable5CC685ADTableArn"
+      ]
+     }
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/1e790b41c72d4b3a6a9ab2cf35eaacbe4db028d84e2986ca23f2125d5a400f5b.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "seed6C920088": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Parameters": {
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471240F91F3": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairLanguagePairTable3DFC42A7TableArn"
+      ]
+     },
+     "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f864FD02D72": {
+      "Fn::GetAtt": [
+       "data7552DF31",
+       "Outputs.amplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigAppConfigTableE7EF7496TableArn"
+      ]
+     }
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/04276fe9ec5d2aa9a9d7dae03812f903b7378d12b4d2ab3840552b8ae1e28e40.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "opsC42215D7": {
+   "Type": "AWS::CloudFormation::Stack",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "TemplateURL": {
+     "Fn::Join": [
+      "",
+      [
+       "https://s3.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".",
+       {
+        "Ref": "AWS::URLSuffix"
+       },
+       "/",
+       {
+        "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+       },
+       "/e2ca694ce3cc06b54c0b176be2dc9cf3939bd21e0b607ce183d0ffcf953f549d.json"
+      ]
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

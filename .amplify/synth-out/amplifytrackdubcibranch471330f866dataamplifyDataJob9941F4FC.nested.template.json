@@ -1,0 +1,1118 @@
+{
+ "Parameters": {
+  "DynamoDBModelTableReadIOPS": {
+   "Type": "Number",
+   "Default": 5,
+   "Description": "The number of read IOPS the table should support."
+  },
+  "DynamoDBModelTableWriteIOPS": {
+   "Type": "Number",
+   "Default": 5,
+   "Description": "The number of write IOPS the table should support."
+  },
+  "DynamoDBBillingMode": {
+   "Type": "String",
+   "Default": "PAY_PER_REQUEST",
+   "AllowedValues": [
+    "PAY_PER_REQUEST",
+    "PROVISIONED"
+   ],
+   "Description": "Configure @model types to create DynamoDB tables with PAY_PER_REQUEST or PROVISIONED billing modes."
+  },
+  "DynamoDBEnablePointInTimeRecovery": {
+   "Type": "String",
+   "Default": "false",
+   "AllowedValues": [
+    "true",
+    "false"
+   ],
+   "Description": "Whether to enable Point in Time Recovery on the table."
+  },
+  "DynamoDBEnableServerSideEncryption": {
+   "Type": "String",
+   "Default": "true",
+   "AllowedValues": [
+    "true",
+    "false"
+   ],
+   "Description": "Enable server side encryption powered by KMS."
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataamplifyDataAmplifyTableManagerNestedStackAmplifyTableManagerNestedStackResourceDD26DC94Outputsamplifytrackdubcibranch471330f866dataamplifyDataAmplifyTableManagerTableManagerCustomProviderframe28B532FA": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref": {
+   "Type": "String"
+  }
+ },
+ "Conditions": {
+  "HasEnvironmentParameter": {
+   "Fn::Not": [
+    {
+     "Fn::Equals": [
+      "NONE",
+      "NONE"
+     ]
+    }
+   ]
+  },
+  "ShouldUsePayPerRequestBilling": {
+   "Fn::Equals": [
+    {
+     "Ref": "DynamoDBBillingMode"
+    },
+    "PAY_PER_REQUEST"
+   ]
+  },
+  "ShouldUsePointInTimeRecovery": {
+   "Fn::Equals": [
+    {
+     "Ref": "DynamoDBEnablePointInTimeRecovery"
+    },
+    "true"
+   ]
+  }
+ },
+ "Resources": {
+  "JobTable": {
+   "Type": "Custom::AmplifyDynamoDBTable",
+   "Properties": {
+    "ServiceToken": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataAmplifyTableManagerNestedStackAmplifyTableManagerNestedStackResourceDD26DC94Outputsamplifytrackdubcibranch471330f866dataamplifyDataAmplifyTableManagerTableManagerCustomProviderframe28B532FA"
+    },
+    "tableName": {
+     "Fn::Join": [
+      "",
+      [
+       "Job-",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "-NONE"
+      ]
+     ]
+    },
+    "attributeDefinitions": [
+     {
+      "attributeName": "id",
+      "attributeType": "S"
+     },
+     {
+      "attributeName": "ownerSub",
+      "attributeType": "S"
+     },
+     {
+      "attributeName": "createdAt",
+      "attributeType": "S"
+     },
+     {
+      "attributeName": "status",
+      "attributeType": "S"
+     },
+     {
+      "attributeName": "queuedAt",
+      "attributeType": "S"
+     }
+    ],
+    "keySchema": [
+     {
+      "attributeName": "id",
+      "keyType": "HASH"
+     }
+    ],
+    "globalSecondaryIndexes": [
+     {
+      "indexName": "byOwner",
+      "keySchema": [
+       {
+        "attributeName": "ownerSub",
+        "keyType": "HASH"
+       },
+       {
+        "attributeName": "createdAt",
+        "keyType": "RANGE"
+       }
+      ],
+      "projection": {
+       "projectionType": "ALL"
+      },
+      "provisionedThroughput": {
+       "Fn::If": [
+        "ShouldUsePayPerRequestBilling",
+        {
+         "Ref": "AWS::NoValue"
+        },
+        {
+         "ReadCapacityUnits": {
+          "Ref": "DynamoDBModelTableReadIOPS"
+         },
+         "WriteCapacityUnits": {
+          "Ref": "DynamoDBModelTableWriteIOPS"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "indexName": "byStatus",
+      "keySchema": [
+       {
+        "attributeName": "status",
+        "keyType": "HASH"
+       },
+       {
+        "attributeName": "queuedAt",
+        "keyType": "RANGE"
+       }
+      ],
+      "projection": {
+       "projectionType": "ALL"
+      },
+      "provisionedThroughput": {
+       "Fn::If": [
+        "ShouldUsePayPerRequestBilling",
+        {
+         "Ref": "AWS::NoValue"
+        },
+        {
+         "ReadCapacityUnits": {
+          "Ref": "DynamoDBModelTableReadIOPS"
+         },
+         "WriteCapacityUnits": {
+          "Ref": "DynamoDBModelTableWriteIOPS"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "provisionedThroughput": {
+     "Fn::If": [
+      "ShouldUsePayPerRequestBilling",
+      {
+       "Ref": "AWS::NoValue"
+      },
+      {
+       "ReadCapacityUnits": {
+        "Ref": "DynamoDBModelTableReadIOPS"
+       },
+       "WriteCapacityUnits": {
+        "Ref": "DynamoDBModelTableWriteIOPS"
+       }
+      }
+     ]
+    },
+    "sseSpecification": {
+     "sseEnabled": false
+    },
+    "streamSpecification": {
+     "streamViewType": "NEW_AND_OLD_IMAGES"
+    },
+    "deletionProtectionEnabled": false,
+    "allowDestructiveGraphqlSchemaUpdates": true,
+    "replaceTableUponGsiUpdate": false,
+    "pointInTimeRecoverySpecification": {
+     "Fn::If": [
+      "ShouldUsePointInTimeRecovery",
+      {
+       "PointInTimeRecoveryEnabled": true
+      },
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    },
+    "billingMode": {
+     "Fn::If": [
+      "ShouldUsePayPerRequestBilling",
+      "PAY_PER_REQUEST",
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "JobIAMRoleDA8F4FAB": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Policies": [
+     {
+      "PolicyDocument": {
+       "Statement": [
+        {
+         "Action": [
+          "dynamodb:BatchGetItem",
+          "dynamodb:BatchWriteItem",
+          "dynamodb:PutItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:GetItem",
+          "dynamodb:Scan",
+          "dynamodb:Query",
+          "dynamodb:UpdateItem",
+          "dynamodb:ConditionCheckItem",
+          "dynamodb:DescribeTable",
+          "dynamodb:GetRecords",
+          "dynamodb:GetShardIterator"
+         ],
+         "Effect": "Allow",
+         "Resource": [
+          {
+           "Fn::Sub": [
+            "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${tablename}",
+            {
+             "tablename": {
+              "Fn::Join": [
+               "",
+               [
+                "Job-",
+                {
+                 "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+                },
+                "-NONE"
+               ]
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "Fn::Sub": [
+            "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${tablename}/*",
+            {
+             "tablename": {
+              "Fn::Join": [
+               "",
+               [
+                "Job-",
+                {
+                 "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+                },
+                "-NONE"
+               ]
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "Version": "2012-10-17"
+      },
+      "PolicyName": "DynamoDBAccess"
+     }
+    ],
+    "RoleName": {
+     "Fn::Join": [
+      "",
+      [
+       "JobIAMRole15f8a6-",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "-NONE"
+      ]
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "JobDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DynamoDBConfig": {
+     "AwsRegion": {
+      "Ref": "AWS::Region"
+     },
+     "TableName": {
+      "Fn::Select": [
+       1,
+       {
+        "Fn::Split": [
+         "/",
+         {
+          "Fn::Select": [
+           5,
+           {
+            "Fn::Split": [
+             ":",
+             {
+              "Fn::GetAtt": [
+               "JobTable",
+               "TableArn"
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "Name": "JobTable",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "JobIAMRoleDA8F4FAB",
+      "Arn"
+     ]
+    },
+    "Type": "AMAZON_DYNAMODB"
+   },
+   "DependsOn": [
+    "JobIAMRoleDA8F4FAB"
+   ]
+  },
+  "QuerygetJobauth0FunctionQuerygetJobauth0FunctionAppSyncFunctionA29D6F9E": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerygetJobauth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/3cb0757e003c88a23da0b9168c9391320149c8c50396f15ef5022437806c8b60.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QuerygetJobpostAuth0FunctionQuerygetJobpostAuth0FunctionAppSyncFunction78B1500B": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerygetJobpostAuth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/c1721bcd774e27c514d3454b5be4f9bdd094c0161b57ddf053d618e3b0086a77.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QueryGetJobDataResolverFnQueryGetJobDataResolverFnAppSyncFunction31A5EE15": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "JobDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QueryGetJobDataResolverFn",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/08f4d557693d96c1a4efba0f9dc91330e4b19772fd5477c156468843e3d9cb5e.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/4c6a2d29f01c6091bd1d9afe16e5849d456c96f17c3b215938c8067399532719.vtl"
+    }
+   },
+   "DependsOn": [
+    "JobDataSource"
+   ]
+  },
+  "GetJobResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "getJob",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "QuerygetJobauth0FunctionQuerygetJobauth0FunctionAppSyncFunctionA29D6F9E",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QuerygetJobpostAuth0FunctionQuerygetJobpostAuth0FunctionAppSyncFunction78B1500B",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QueryGetJobDataResolverFnQueryGetJobDataResolverFnAppSyncFunction31A5EE15",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "$util.qr($ctx.stash.put(\"typeName\", \"Query\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"getJob\"))\n$util.qr($ctx.stash.put(\"conditions\", []))\n$util.qr($ctx.stash.put(\"metadata\", {}))\n$util.qr($ctx.stash.metadata.put(\"dataSourceType\", \"AMAZON_DYNAMODB\"))\n$util.qr($ctx.stash.metadata.put(\"apiId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"connectionAttributes\", {}))\n$util.qr($ctx.stash.put(\"tableName\", \"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Fn::GetAtt": [
+                 "JobTable",
+                 "TableArn"
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n$util.toJson({})"
+      ]
+     ]
+    },
+    "ResponseMappingTemplate": "$util.toJson($ctx.prev.result)",
+    "TypeName": "Query"
+   }
+  },
+  "QuerylistJobsauth0FunctionQuerylistJobsauth0FunctionAppSyncFunctionCAF08980": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerylistJobsauth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/3cb0757e003c88a23da0b9168c9391320149c8c50396f15ef5022437806c8b60.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QuerylistJobspostAuth0FunctionQuerylistJobspostAuth0FunctionAppSyncFunction57FA67CF": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerylistJobspostAuth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/c1721bcd774e27c514d3454b5be4f9bdd094c0161b57ddf053d618e3b0086a77.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QueryListJobsDataResolverFnQueryListJobsDataResolverFnAppSyncFunctionA2A1CB1F": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "JobDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QueryListJobsDataResolverFn",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/9fcbe070ecd3023c5bf5b966fa9584757db9762eef123bad0820bd87591b2174.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/cc01911d0269d4080ea57505dc445dfc315ef7ad85d3d9d4ea1357858bff451d.vtl"
+    }
+   },
+   "DependsOn": [
+    "JobDataSource"
+   ]
+  },
+  "ListJobResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "listJobs",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "QuerylistJobsauth0FunctionQuerylistJobsauth0FunctionAppSyncFunctionCAF08980",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QuerylistJobspostAuth0FunctionQuerylistJobspostAuth0FunctionAppSyncFunction57FA67CF",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QueryListJobsDataResolverFnQueryListJobsDataResolverFnAppSyncFunctionA2A1CB1F",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "$util.qr($ctx.stash.put(\"typeName\", \"Query\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"listJobs\"))\n$util.qr($ctx.stash.put(\"conditions\", []))\n$util.qr($ctx.stash.put(\"metadata\", {}))\n$util.qr($ctx.stash.metadata.put(\"dataSourceType\", \"AMAZON_DYNAMODB\"))\n$util.qr($ctx.stash.metadata.put(\"apiId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"connectionAttributes\", {}))\n$util.qr($ctx.stash.put(\"tableName\", \"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Fn::GetAtt": [
+                 "JobTable",
+                 "TableArn"
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n$util.toJson({})"
+      ]
+     ]
+    },
+    "ResponseMappingTemplate": "$util.toJson($ctx.prev.result)",
+    "TypeName": "Query"
+   }
+  },
+  "QuerylistJobByOwnerSubAndCreatedAtauth0FunctionQuerylistJobByOwnerSubAndCreatedAtauth0FunctionAppSyncFunction208A3D61": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerylistJobByOwnerSubAndCreatedAtauth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/262795ebd0f95fb0284af92cc4ff9144080a2eafefc4dda7955596489c01898c.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QuerylistJobByOwnerSubAndCreatedAtpostAuth0FunctionQuerylistJobByOwnerSubAndCreatedAtpostAuth0FunctionAppSyncFunction9BF68E73": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerylistJobByOwnerSubAndCreatedAtpostAuth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/c1721bcd774e27c514d3454b5be4f9bdd094c0161b57ddf053d618e3b0086a77.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QueryListJobByOwnerSubAndCreatedAtDataResolverFnQueryListJobByOwnerSubAndCreatedAtDataResolverFnAppSyncFunction8F08A9F9": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "JobDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QueryListJobByOwnerSubAndCreatedAtDataResolverFn",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a999091201ed165f86c6a57af9b76f6ec82d6da37a900d68cb0107ea86921895.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/098c998f215c333f57348ca8912f66057ae6b574fe34013033dc54362ee2372c.vtl"
+    }
+   },
+   "DependsOn": [
+    "JobDataSource"
+   ]
+  },
+  "QuerylistJobByOwnerSubAndCreatedAtResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "listJobByOwnerSubAndCreatedAt",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "QuerylistJobByOwnerSubAndCreatedAtauth0FunctionQuerylistJobByOwnerSubAndCreatedAtauth0FunctionAppSyncFunction208A3D61",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QuerylistJobByOwnerSubAndCreatedAtpostAuth0FunctionQuerylistJobByOwnerSubAndCreatedAtpostAuth0FunctionAppSyncFunction9BF68E73",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QueryListJobByOwnerSubAndCreatedAtDataResolverFnQueryListJobByOwnerSubAndCreatedAtDataResolverFnAppSyncFunction8F08A9F9",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "$util.qr($ctx.stash.put(\"typeName\", \"Query\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"listJobByOwnerSubAndCreatedAt\"))\n$util.qr($ctx.stash.put(\"conditions\", []))\n$util.qr($ctx.stash.put(\"metadata\", {}))\n$util.qr($ctx.stash.metadata.put(\"dataSourceType\", \"AMAZON_DYNAMODB\"))\n$util.qr($ctx.stash.metadata.put(\"apiId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"connectionAttributes\", {}))\n$util.qr($ctx.stash.put(\"tableName\", \"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Fn::GetAtt": [
+                 "JobTable",
+                 "TableArn"
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n$util.toJson({})"
+      ]
+     ]
+    },
+    "ResponseMappingTemplate": "$util.toJson($ctx.prev.result)",
+    "TypeName": "Query"
+   }
+  },
+  "QuerylistJobByStatusAndQueuedAtauth0FunctionQuerylistJobByStatusAndQueuedAtauth0FunctionAppSyncFunction5DF3328F": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerylistJobByStatusAndQueuedAtauth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/3cb0757e003c88a23da0b9168c9391320149c8c50396f15ef5022437806c8b60.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QuerylistJobByStatusAndQueuedAtpostAuth0FunctionQuerylistJobByStatusAndQueuedAtpostAuth0FunctionAppSyncFunction66978B5E": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QuerylistJobByStatusAndQueuedAtpostAuth0Function",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/c1721bcd774e27c514d3454b5be4f9bdd094c0161b57ddf053d618e3b0086a77.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QueryListJobByStatusAndQueuedAtDataResolverFnQueryListJobByStatusAndQueuedAtDataResolverFnAppSyncFunctionDE3B9906": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "JobDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QueryListJobByStatusAndQueuedAtDataResolverFn",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/df16c9a72a558d1025735caa28ccbdeb65687fbca87a7575fede7cef4826b72e.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/098c998f215c333f57348ca8912f66057ae6b574fe34013033dc54362ee2372c.vtl"
+    }
+   },
+   "DependsOn": [
+    "JobDataSource"
+   ]
+  },
+  "QuerylistJobByStatusAndQueuedAtResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "listJobByStatusAndQueuedAt",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "QuerylistJobByStatusAndQueuedAtauth0FunctionQuerylistJobByStatusAndQueuedAtauth0FunctionAppSyncFunction5DF3328F",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QuerylistJobByStatusAndQueuedAtpostAuth0FunctionQuerylistJobByStatusAndQueuedAtpostAuth0FunctionAppSyncFunction66978B5E",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "QueryListJobByStatusAndQueuedAtDataResolverFnQueryListJobByStatusAndQueuedAtDataResolverFnAppSyncFunctionDE3B9906",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "$util.qr($ctx.stash.put(\"typeName\", \"Query\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"listJobByStatusAndQueuedAt\"))\n$util.qr($ctx.stash.put(\"conditions\", []))\n$util.qr($ctx.stash.put(\"metadata\", {}))\n$util.qr($ctx.stash.metadata.put(\"dataSourceType\", \"AMAZON_DYNAMODB\"))\n$util.qr($ctx.stash.metadata.put(\"apiId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"connectionAttributes\", {}))\n$util.qr($ctx.stash.put(\"tableName\", \"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Fn::GetAtt": [
+                 "JobTable",
+                 "TableArn"
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n$util.toJson({})"
+      ]
+     ]
+    },
+    "ResponseMappingTemplate": "$util.toJson($ctx.prev.result)",
+    "TypeName": "Query"
+   }
+  }
+ },
+ "Outputs": {
+  "GetAttJobTableStreamArn": {
+   "Description": "Your DynamoDB table StreamArn.",
+   "Value": {
+    "Fn::GetAtt": [
+     "JobTable",
+     "TableStreamArn"
+    ]
+   },
+   "Export": {
+    "Name": {
+     "Fn::Join": [
+      ":",
+      [
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "GetAtt:JobTable:StreamArn"
+      ]
+     ]
+    }
+   }
+  },
+  "GetAttJobTableName": {
+   "Description": "Your DynamoDB table name.",
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "Job-",
+      {
+       "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+      },
+      "-NONE"
+     ]
+    ]
+   },
+   "Export": {
+    "Name": {
+     "Fn::Join": [
+      ":",
+      [
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+       },
+       "GetAtt:JobTable:Name"
+      ]
+     ]
+    }
+   }
+  },
+  "amplifytrackdubcibranch471330f866dataamplifyDataJobJobTableAD73D67FTableArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "JobTable",
+     "TableArn"
+    ]
+   }
+  }
+ }
+}

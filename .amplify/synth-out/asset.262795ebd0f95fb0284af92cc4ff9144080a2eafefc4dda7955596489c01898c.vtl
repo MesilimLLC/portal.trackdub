@@ -1,0 +1,72 @@
+## [Start] Authorization Steps. **
+$util.qr($ctx.stash.put("hasAuth", true))
+#set( $isAuthorized = false )
+#set( $primaryFieldMap = {} )
+#if( $util.authType() == "IAM Authorization" )
+  #if( $util.authType() == "IAM Authorization" && $util.isNull($ctx.identity.cognitoIdentityPoolId) && $util.isNull($ctx.identity.cognitoIdentityId) )
+    $util.qr($ctx.stash.put("hasAuth", true))
+    #set( $isAuthorized = true )
+  #else
+$util.unauthorized()
+  #end
+#end
+#if( $util.authType() == "User Pool Authorization" )
+  #set( $ownerSubClaim = $util.defaultIfNull($ctx.identity.claims.get("sub"), null) )
+  #if( !$util.isNull($ownerSubClaim) )
+
+    #set( $ownerClaimsList0 = [] )
+    #if( $util.isString($ownerSubClaim) )
+      #if( $util.isList($util.parseJson($ownerSubClaim)) )
+        #set( $ownerSubClaim = $util.parseJson($ownerSubClaim) )
+      #else
+        #set( $ownerSubClaim = [$ownerSubClaim] )
+      #end
+    #end
+    $util.qr($ownerClaimsList0.addAll($ownerSubClaim))
+    #if( !$util.isNull($ctx.args.ownerSub) )
+      #if( $util.isString($ctx.args.ownerSub) )
+        #set( $ownerSubCondition = (($ownerSubClaim == $ctx.args.ownerSub) || $ownerClaimsList0.contains($ctx.args.ownerSub)) )
+      #else
+        #set( $ownerSubCondition = ($ownerSubClaim == $util.defaultIfNull($ctx.args.ownerSub.get("eq"), null) || $ownerClaimsList0.contains($util.defaultIfNull($ctx.args.ownerSub.get("eq"), null))) )
+        #if( !$ownerSubCondition )
+          #set( $entityValues = 0 )
+          #foreach( $argEntity in $ctx.args.ownerSub.get("eq") )
+            #if( $ownerClaimsList0.contains($argEntity) )
+              #set( $entityValues = $entityValues + 1 )
+            #end
+          #end
+          #if( $entityValues == $ctx.args.ownerSub.get("eq").size() )
+            #set( $ownerSubCondition = true )
+          #end
+        #end
+      #end
+      #if( $ownerSubCondition )
+        #set( $isAuthorized = true )
+        $util.qr($ctx.stash.put("authFilter", null))
+      #end
+    #else
+      $util.qr($primaryFieldMap.put("ownerSub", $ownerSubClaim))
+    #end
+  #end
+  #if( !$isAuthorized && $util.isNull($ctx.stash.authFilter) && !$primaryFieldMap.isEmpty() )
+    #set( $sortKeyFields = ["createdAt"] )
+    #foreach( $entry in $primaryFieldMap.entrySet() )
+      #if( $sortKeyFields.contains($entry.key) )
+        #set( $entryVal = $entry.value )
+        #set( $lastIdx = $entryVal.size() - 1 )
+        #set( $lastItem = $entryVal.get($lastIdx) )
+        $util.qr($ctx.args.put($entry.key, {
+  "eq": $lastItem
+}))
+      #else
+        $util.qr($ctx.args.put($entry.key, $entry.value))
+      #end
+      #set( $isAuthorized = true )
+    #end
+  #end
+#end
+#if( !$isAuthorized && $util.isNull($ctx.stash.authFilter) )
+$util.unauthorized()
+#end
+$util.toJson({"version":"2018-05-29","payload":{}})
+## [End] Authorization Steps. **

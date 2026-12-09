@@ -1,0 +1,1817 @@
+{
+ "Description": "An auto-generated nested stack for the @function directive.",
+ "AWSTemplateFormatVersion": "2010-09-09",
+ "Conditions": {
+  "HasEnvironmentParameter": {
+   "Fn::Not": [
+    {
+     "Fn::Equals": [
+      "NONE",
+      "NONE"
+     ]
+    }
+   ]
+  }
+ },
+ "Resources": {
+  "FnReserveUploadLambdaDataSourceServiceRole2EC6A17F": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnReserveUploadLambdaDataSourceServiceRoleDefaultPolicy7B65D8CE": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866datareserveuploadlambdaC50930DCArn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866datareserveuploadlambdaC50930DCArn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnReserveUploadLambdaDataSourceServiceRoleDefaultPolicy7B65D8CE",
+    "Roles": [
+     {
+      "Ref": "FnReserveUploadLambdaDataSourceServiceRole2EC6A17F"
+     }
+    ]
+   }
+  },
+  "FnReserveUploadLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866datareserveuploadlambdaC50930DCArn"
+     }
+    },
+    "Name": "FnReserveUploadLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnReserveUploadLambdaDataSourceServiceRole2EC6A17F",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnReserveUploadLambdaDataSourceInvokeFnReserveUploadLambdaDataSourceAppSyncFunction9758713A": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnReserveUploadLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnReserveUploadLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/3b05587213dcf7b799c2dc578306d8eb00a4cfdf41f9711f80b2ad768e31c485.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnReserveUploadLambdaDataSource"
+   ]
+  },
+  "MutationreserveUploadResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "reserveUpload",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationReserveUploadAuthFNMutationReserveUploadAuthFNAppSyncFunction24B0CE29",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnReserveUploadLambdaDataSourceInvokeFnReserveUploadLambdaDataSourceAppSyncFunction9758713A",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"reserveUpload\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnCreateJobLambdaDataSourceServiceRole002CA594": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnCreateJobLambdaDataSourceServiceRoleDefaultPolicy9B05D7A1": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866datacreatejoblambda376F674EArn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866datacreatejoblambda376F674EArn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnCreateJobLambdaDataSourceServiceRoleDefaultPolicy9B05D7A1",
+    "Roles": [
+     {
+      "Ref": "FnCreateJobLambdaDataSourceServiceRole002CA594"
+     }
+    ]
+   }
+  },
+  "FnCreateJobLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866datacreatejoblambda376F674EArn"
+     }
+    },
+    "Name": "FnCreateJobLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnCreateJobLambdaDataSourceServiceRole002CA594",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnCreateJobLambdaDataSourceInvokeFnCreateJobLambdaDataSourceAppSyncFunction1396937B": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnCreateJobLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnCreateJobLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/c8a563a05003100c3c73495175163a7484dc76d15c15f52485c47abb6050955d.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnCreateJobLambdaDataSource"
+   ]
+  },
+  "MutationcreateJobResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "createJob",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationCreateJobAuthFNMutationCreateJobAuthFNAppSyncFunction4C5B262F",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnCreateJobLambdaDataSourceInvokeFnCreateJobLambdaDataSourceAppSyncFunction1396937B",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"createJob\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnCancelJobLambdaDataSourceServiceRoleA2AE4FFB": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnCancelJobLambdaDataSourceServiceRoleDefaultPolicy18081296": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866datacanceljoblambda7DCEFF58Arn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866datacanceljoblambda7DCEFF58Arn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnCancelJobLambdaDataSourceServiceRoleDefaultPolicy18081296",
+    "Roles": [
+     {
+      "Ref": "FnCancelJobLambdaDataSourceServiceRoleA2AE4FFB"
+     }
+    ]
+   }
+  },
+  "FnCancelJobLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866datacanceljoblambda7DCEFF58Arn"
+     }
+    },
+    "Name": "FnCancelJobLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnCancelJobLambdaDataSourceServiceRoleA2AE4FFB",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnCancelJobLambdaDataSourceInvokeFnCancelJobLambdaDataSourceAppSyncFunction312FCA63": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnCancelJobLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnCancelJobLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/1268d89881cfa061c90657460d29ee6aec14f5ce4fed63adba9d939925ee0e66.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnCancelJobLambdaDataSource"
+   ]
+  },
+  "MutationcancelJobResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "cancelJob",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationCancelJobAuthFNMutationCancelJobAuthFNAppSyncFunction0836059C",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnCancelJobLambdaDataSourceInvokeFnCancelJobLambdaDataSourceAppSyncFunction312FCA63",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"cancelJob\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnCreateInvitationLambdaDataSourceServiceRole2B2B4216": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnCreateInvitationLambdaDataSourceServiceRoleDefaultPolicy8118B7B8": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnCreateInvitationLambdaDataSourceServiceRoleDefaultPolicy8118B7B8",
+    "Roles": [
+     {
+      "Ref": "FnCreateInvitationLambdaDataSourceServiceRole2B2B4216"
+     }
+    ]
+   }
+  },
+  "FnCreateInvitationLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+     }
+    },
+    "Name": "FnCreateInvitationLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnCreateInvitationLambdaDataSourceServiceRole2B2B4216",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnCreateInvitationLambdaDataSourceInvokeFnCreateInvitationLambdaDataSourceAppSyncFunction86330DF8": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnCreateInvitationLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnCreateInvitationLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/b1c1aa14b3ed863295341a95f20b328bf4bbf4bedd075360c0baf17ffc7b9d16.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnCreateInvitationLambdaDataSource"
+   ]
+  },
+  "MutationcreateInvitationResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "createInvitation",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationCreateInvitationAuthFNMutationCreateInvitationAuthFNAppSyncFunctionA4C9CD0D",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnCreateInvitationLambdaDataSourceInvokeFnCreateInvitationLambdaDataSourceAppSyncFunction86330DF8",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"createInvitation\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnRevokeInvitationLambdaDataSourceServiceRole7B51C09C": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnRevokeInvitationLambdaDataSourceServiceRoleDefaultPolicy564B5ECC": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnRevokeInvitationLambdaDataSourceServiceRoleDefaultPolicy564B5ECC",
+    "Roles": [
+     {
+      "Ref": "FnRevokeInvitationLambdaDataSourceServiceRole7B51C09C"
+     }
+    ]
+   }
+  },
+  "FnRevokeInvitationLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+     }
+    },
+    "Name": "FnRevokeInvitationLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnRevokeInvitationLambdaDataSourceServiceRole7B51C09C",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnRevokeInvitationLambdaDataSourceInvokeFnRevokeInvitationLambdaDataSourceAppSyncFunction16F71526": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnRevokeInvitationLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnRevokeInvitationLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/aa09b30b89dd4575db6bcc4b599a0afacfd218a91bca1d013a7199c3077741a6.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnRevokeInvitationLambdaDataSource"
+   ]
+  },
+  "MutationrevokeInvitationResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "revokeInvitation",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationRevokeInvitationAuthFNMutationRevokeInvitationAuthFNAppSyncFunctionF9C80F20",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnRevokeInvitationLambdaDataSourceInvokeFnRevokeInvitationLambdaDataSourceAppSyncFunction16F71526",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"revokeInvitation\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnSetSignupModeLambdaDataSourceServiceRole11999591": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnSetSignupModeLambdaDataSourceServiceRoleDefaultPolicy6516CD64": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnSetSignupModeLambdaDataSourceServiceRoleDefaultPolicy6516CD64",
+    "Roles": [
+     {
+      "Ref": "FnSetSignupModeLambdaDataSourceServiceRole11999591"
+     }
+    ]
+   }
+  },
+  "FnSetSignupModeLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn"
+     }
+    },
+    "Name": "FnSetSignupModeLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnSetSignupModeLambdaDataSourceServiceRole11999591",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnSetSignupModeLambdaDataSourceInvokeFnSetSignupModeLambdaDataSourceAppSyncFunction32CEBA4D": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnSetSignupModeLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnSetSignupModeLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/03997d696896f41b2ced937f33374c0470bc7b1950767ff218ac06b881afc42f.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnSetSignupModeLambdaDataSource"
+   ]
+  },
+  "MutationsetSignupModeResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "setSignupMode",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationSetSignupModeAuthFNMutationSetSignupModeAuthFNAppSyncFunction79C9834F",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnSetSignupModeLambdaDataSourceInvokeFnSetSignupModeLambdaDataSourceAppSyncFunction32CEBA4D",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"setSignupMode\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnStartCheckoutLambdaDataSourceServiceRoleECD17A36": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnStartCheckoutLambdaDataSourceServiceRoleDefaultPolicy10F01F23": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnStartCheckoutLambdaDataSourceServiceRoleDefaultPolicy10F01F23",
+    "Roles": [
+     {
+      "Ref": "FnStartCheckoutLambdaDataSourceServiceRoleECD17A36"
+     }
+    ]
+   }
+  },
+  "FnStartCheckoutLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn"
+     }
+    },
+    "Name": "FnStartCheckoutLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnStartCheckoutLambdaDataSourceServiceRoleECD17A36",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnStartCheckoutLambdaDataSourceInvokeFnStartCheckoutLambdaDataSourceAppSyncFunction66B34FCC": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnStartCheckoutLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnStartCheckoutLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/f04779267993c49b6d93662edf5914f96ef2aab85e64eeb7a3f363f106934a03.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnStartCheckoutLambdaDataSource"
+   ]
+  },
+  "MutationstartCheckoutResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "startCheckout",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationStartCheckoutAuthFNMutationStartCheckoutAuthFNAppSyncFunction056DD983",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnStartCheckoutLambdaDataSourceInvokeFnStartCheckoutLambdaDataSourceAppSyncFunction66B34FCC",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"startCheckout\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnOpenBillingPortalLambdaDataSourceServiceRole095585EB": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnOpenBillingPortalLambdaDataSourceServiceRoleDefaultPolicyF61B6C32": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnOpenBillingPortalLambdaDataSourceServiceRoleDefaultPolicyF61B6C32",
+    "Roles": [
+     {
+      "Ref": "FnOpenBillingPortalLambdaDataSourceServiceRole095585EB"
+     }
+    ]
+   }
+  },
+  "FnOpenBillingPortalLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn"
+     }
+    },
+    "Name": "FnOpenBillingPortalLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnOpenBillingPortalLambdaDataSourceServiceRole095585EB",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnOpenBillingPortalLambdaDataSourceInvokeFnOpenBillingPortalLambdaDataSourceAppSyncFunction1695140D": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnOpenBillingPortalLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnOpenBillingPortalLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/844557e6b9cc41cc26fc67b25adbe8ca96e46e20a4fc90e20cebe8bc8b96799b.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnOpenBillingPortalLambdaDataSource"
+   ]
+  },
+  "MutationopenBillingPortalResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "openBillingPortal",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "MutationOpenBillingPortalAuthFNMutationOpenBillingPortalAuthFNAppSyncFunctionE1847ADD",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnOpenBillingPortalLambdaDataSourceInvokeFnOpenBillingPortalLambdaDataSourceAppSyncFunction1695140D",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Mutation\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"openBillingPortal\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Mutation"
+   }
+  },
+  "FnGetArtifactUrlLambdaDataSourceServiceRoleF2C598C1": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "appsync.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "amplifyData"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "FnGetArtifactUrlLambdaDataSourceServiceRoleDefaultPolicyC5881B3E": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "lambda:InvokeFunction",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataartifacturllambda34764D4EArn"
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "referencetoamplifytrackdubcibranch471330f866dataartifacturllambda34764D4EArn"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "FnGetArtifactUrlLambdaDataSourceServiceRoleDefaultPolicyC5881B3E",
+    "Roles": [
+     {
+      "Ref": "FnGetArtifactUrlLambdaDataSourceServiceRoleF2C598C1"
+     }
+    ]
+   }
+  },
+  "FnGetArtifactUrlLambdaDataSource": {
+   "Type": "AWS::AppSync::DataSource",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "LambdaConfig": {
+     "LambdaFunctionArn": {
+      "Ref": "referencetoamplifytrackdubcibranch471330f866dataartifacturllambda34764D4EArn"
+     }
+    },
+    "Name": "FnGetArtifactUrlLambdaDataSource",
+    "ServiceRoleArn": {
+     "Fn::GetAtt": [
+      "FnGetArtifactUrlLambdaDataSourceServiceRoleF2C598C1",
+      "Arn"
+     ]
+    },
+    "Type": "AWS_LAMBDA"
+   }
+  },
+  "InvokeFnGetArtifactUrlLambdaDataSourceInvokeFnGetArtifactUrlLambdaDataSourceAppSyncFunctionE6890050": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Fn::GetAtt": [
+      "FnGetArtifactUrlLambdaDataSource",
+      "Name"
+     ]
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "InvokeFnGetArtifactUrlLambdaDataSource",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/f02a884a1ed166665e9f6a5799de35024834d188c6299b1ae1033614b5bda6e3.vtl"
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/a20e304512b1fde77dc16ed9d5e0ed03817afcab629ce87ef11c99877b7b1e30.vtl"
+    }
+   },
+   "DependsOn": [
+    "FnGetArtifactUrlLambdaDataSource"
+   ]
+  },
+  "QuerygetArtifactUrlResolver": {
+   "Type": "AWS::AppSync::Resolver",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "FieldName": "getArtifactUrl",
+    "Kind": "PIPELINE",
+    "PipelineConfig": {
+     "Functions": [
+      {
+       "Fn::GetAtt": [
+        "QueryGetArtifactUrlAuthFNQueryGetArtifactUrlAuthFNAppSyncFunction5F4C876C",
+        "FunctionId"
+       ]
+      },
+      {
+       "Fn::GetAtt": [
+        "InvokeFnGetArtifactUrlLambdaDataSourceInvokeFnGetArtifactUrlLambdaDataSourceAppSyncFunctionE6890050",
+        "FunctionId"
+       ]
+      }
+     ]
+    },
+    "RequestMappingTemplate": {
+     "Fn::Join": [
+      "",
+      [
+       "## [Start] Stash resolver specific context.. **\n$util.qr($ctx.stash.put(\"typeName\", \"Query\"))\n$util.qr($ctx.stash.put(\"fieldName\", \"getArtifactUrl\"))\n$util.qr($ctx.stash.put(\"authRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"unauthRole\", \"arn:aws:sts::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":assumed-role/",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref"
+       },
+       "/CognitoIdentityCredentials\"))\n$util.qr($ctx.stash.put(\"identityPoolId\", \"",
+       {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref"
+       },
+       "\"))\n$util.qr($ctx.stash.put(\"adminRoles\", []))\n{}\n## [End] Stash resolver specific context.. **"
+      ]
+     ]
+    },
+    "ResponseMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/387d5992f5fc03d05de27289457dcc374a84c42a889acb504aff1031047dde00.vtl"
+    },
+    "TypeName": "Query"
+   }
+  },
+  "MutationReserveUploadAuthFNMutationReserveUploadAuthFNAppSyncFunction24B0CE29": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationReserveUploadAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/8e18f3cebc70282364886a18ce867a8409c5568357ceaed6f86c71740cb443eb.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationCreateJobAuthFNMutationCreateJobAuthFNAppSyncFunction4C5B262F": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationCreateJobAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/8e18f3cebc70282364886a18ce867a8409c5568357ceaed6f86c71740cb443eb.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationCancelJobAuthFNMutationCancelJobAuthFNAppSyncFunction0836059C": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationCancelJobAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/8e18f3cebc70282364886a18ce867a8409c5568357ceaed6f86c71740cb443eb.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationCreateInvitationAuthFNMutationCreateInvitationAuthFNAppSyncFunctionA4C9CD0D": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationCreateInvitationAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/ee955b02956e8e3409261d173e680eb54b39e47f6c4b72aaa939748aef4dbff2.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationRevokeInvitationAuthFNMutationRevokeInvitationAuthFNAppSyncFunctionF9C80F20": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationRevokeInvitationAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/ee955b02956e8e3409261d173e680eb54b39e47f6c4b72aaa939748aef4dbff2.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationSetSignupModeAuthFNMutationSetSignupModeAuthFNAppSyncFunction79C9834F": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationSetSignupModeAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/ee955b02956e8e3409261d173e680eb54b39e47f6c4b72aaa939748aef4dbff2.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationStartCheckoutAuthFNMutationStartCheckoutAuthFNAppSyncFunction056DD983": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationStartCheckoutAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/8e18f3cebc70282364886a18ce867a8409c5568357ceaed6f86c71740cb443eb.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "MutationOpenBillingPortalAuthFNMutationOpenBillingPortalAuthFNAppSyncFunctionE1847ADD": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "MutationOpenBillingPortalAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/8e18f3cebc70282364886a18ce867a8409c5568357ceaed6f86c71740cb443eb.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  },
+  "QueryGetArtifactUrlAuthFNQueryGetArtifactUrlAuthFNAppSyncFunction5F4C876C": {
+   "Type": "AWS::AppSync::FunctionConfiguration",
+   "Properties": {
+    "ApiId": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId"
+    },
+    "DataSourceName": {
+     "Ref": "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name"
+    },
+    "FunctionVersion": "2018-05-29",
+    "Name": "QueryGetArtifactUrlAuthFN",
+    "RequestMappingTemplateS3Location": {
+     "Fn::Sub": "s3://cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/8e18f3cebc70282364886a18ce867a8409c5568357ceaed6f86c71740cb443eb.vtl"
+    },
+    "ResponseMappingTemplate": "$util.toJson({})"
+   }
+  }
+ },
+ "Parameters": {
+  "referencetoamplifytrackdubcibranch471330f866datareserveuploadlambdaC50930DCArn": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPI1C871678ApiId": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthauthenticatedUserRoleDDC803B9Ref": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthunauthenticatedUserRole5EA95DC7Ref": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866authNestedStackauthNestedStackResource84A556CEOutputsamplifytrackdubcibranch471330f866authamplifyAuthIdentityPool2236D3A3Ref": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866datacreatejoblambda376F674EArn": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866datacanceljoblambda7DCEFF58Arn": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866datainvitationslambdaE553E486Arn": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866databillinglambdaF577DFE4Arn": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataartifacturllambda34764D4EArn": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataamplifyDataGraphQLAPINONEDS48FFC7A7Name": {
+   "Type": "String"
+  }
+ }
+}

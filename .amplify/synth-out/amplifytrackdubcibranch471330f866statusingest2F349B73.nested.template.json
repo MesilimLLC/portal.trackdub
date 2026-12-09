@@ -1,0 +1,257 @@
+{
+ "Description": "{\"createdOn\":\"Windows\",\"createdBy\":\"AmplifyPipelineDeploy\",\"createdWith\":\"1.19.0\",\"stackType\":\"function-Lambda\",\"metadata\":{}}",
+ "Resources": {
+  "statusingestlambdaServiceRole3D529A90": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "status-ingest"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "statusingestlambdaServiceRoleDefaultPolicyCC830861": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplify7D9509AD"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplify7D9509AD"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330FC8E03D"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330FC8E03D"
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "statusingestlambdaServiceRoleDefaultPolicyCC830861",
+    "Roles": [
+     {
+      "Ref": "statusingestlambdaServiceRole3D529A90"
+     }
+    ]
+   }
+  },
+  "statusingestlambda25407E78": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "x86_64"
+    ],
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+     },
+     "S3Key": "ba229d8edd41b40babb030affb591470652b0a57f6c0edd0b2154d26c078b277.zip"
+    },
+    "Environment": {
+     "Variables": {
+      "AMPLIFY_SSM_ENV_CONFIG": "{}",
+      "TABLE_JOB": {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          "/",
+          {
+           "Fn::Select": [
+            5,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplify7D9509AD"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "TABLE_USAGERECORD": {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          "/",
+          {
+           "Fn::Select": [
+            5,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330FC8E03D"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "EphemeralStorage": {
+     "Size": 512
+    },
+    "Handler": "index.handler",
+    "MemorySize": 256,
+    "Role": {
+     "Fn::GetAtt": [
+      "statusingestlambdaServiceRole3D529A90",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "status-ingest"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "Timeout": 30
+   },
+   "DependsOn": [
+    "statusingestlambdaServiceRoleDefaultPolicyCC830861",
+    "statusingestlambdaServiceRole3D529A90"
+   ]
+  }
+ },
+ "Outputs": {
+  "amplifytrackdubcibranch471330f866statusingeststatusingestlambdaFA6B91D4Ref": {
+   "Value": {
+    "Ref": "statusingestlambda25407E78"
+   }
+  }
+ },
+ "Parameters": {
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataJobNestedStackJobNestedStackResourceA6FD7523Outputsamplifytrackdubcibranch471330f866dataamplify7D9509AD": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUsageRecordNestedStackUsageRecordNestedStackResourceD0C36269Outputsamplifytrackdubcibranch471330FC8E03D": {
+   "Type": "String"
+  }
+ }
+}

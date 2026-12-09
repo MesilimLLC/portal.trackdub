@@ -1,0 +1,172 @@
+type Job @model(mutations:null) @auth(rules: [{allow: owner, operations: [read], ownerField: "ownerSub", identityClaim: "sub"}])
+{
+  ownerSub: String! @index(name: "byOwner", sortKeyFields: ["createdAt"], queryField: "listJobByOwnerSubAndCreatedAt")
+  source: String!
+  target: String!
+  preset: String!
+  status: JobStatus @index(name: "byStatus", sortKeyFields: ["queuedAt"], queryField: "listJobByStatusAndQueuedAt")
+  failedByTimeout: Boolean @default(value: "false")
+  failureReason: String
+  uploadKey: String!
+  createdAt: AWSDateTime!
+  queuedAt: AWSDateTime!
+  enqueuedAt: AWSDateTime
+  startedAt: AWSDateTime
+  finishedAt: AWSDateTime
+  artifacts: [Artifact]
+}
+
+type Idempotency @model(mutations:null) @auth(rules: [{allow: groups, operations: [read], groups: ["admin"]}])
+{
+  jobId: String!
+}
+
+type Invitation @model(mutations:null) @auth(rules: [{allow: groups, operations: [read], groups: ["admin"]}])
+{
+  emailNormalized: String! @index(name: "byEmail", queryField: "listInvitationByEmailNormalized")
+  createdBy: String!
+  usedAt: AWSDateTime
+  revokedAt: AWSDateTime
+}
+
+type UserProfile @model(mutations:null) @auth(rules: [{allow: owner, operations: [read], ownerField: "ownerSub", identityClaim: "sub"}])
+{
+  ownerSub: String!
+  email: String!
+  stripeCustomerId: String @index(name: "byStripeCustomer", queryField: "listUserProfileByStripeCustomerId")
+}
+
+type LanguagePair @model(mutations:null) @auth(rules: [{allow: private, operations: [read]}])
+{
+  source: String!
+  target: String!
+  preset: String!
+  readiness: LanguagePairReadiness
+}
+
+type AppConfig @model(mutations:null) @auth(rules: [{allow: private, operations: [read]}])
+{
+  signupMode: AppConfigSignupMode
+  billingEnabled: Boolean @default(value: "false")
+  maxActiveJobs: Int!
+  maxJobsPerDay: Int!
+  queuedDeadlineSec: Int!
+  runningDeadlineSec: Int!
+  changedBy: String
+  changedAt: AWSDateTime
+}
+
+type Entitlement @model(mutations:null) @auth(rules: [{allow: owner, operations: [read], ownerField: "ownerSub", identityClaim: "sub"}])
+{
+  ownerSub: String!
+  plan: String!
+  allowsJobs: Boolean!
+  periodEnd: Int
+  lastEventCreated: Int!
+  subscriptions: AWSJSON
+}
+
+type UsageRecord @model(mutations:null) @auth(rules: [{allow: owner, operations: [read], ownerField: "ownerSub", identityClaim: "sub"}])
+{
+  ownerSub: String!
+  source: String!
+  target: String!
+  inputSeconds: Float
+  finalStatus: UsageRecordFinalStatus
+}
+
+type StripeEvent @model(mutations:null) @auth(rules: [{allow: groups, operations: [read], groups: ["admin"]}])
+{
+  processedAt: AWSDateTime!
+}
+
+type AuditEvent @model(mutations:null) @auth(rules: [{allow: groups, operations: [read], groups: ["admin"]}])
+{
+  actorSub: String!
+  action: String!
+  target: String!
+}
+
+type Artifact 
+{
+  name: String!
+  key: String!
+  sizeBytes: Int
+}
+
+type UploadReservation @aws_cognito_user_pools
+{
+  uploadId: String!
+  url: String!
+  headers: AWSJSON!
+  expiresInSec: Int!
+}
+
+type JobRef @aws_cognito_user_pools
+{
+  id: String!
+  status: String!
+  failureReason: String
+}
+
+type ArtifactLink @aws_cognito_user_pools
+{
+  url: String!
+  expiresInSec: Int!
+}
+
+type InvitationRef @aws_cognito_user_pools(cognito_groups: ["admin"])
+{
+  id: String!
+  emailNormalized: String!
+}
+
+type UrlResult @aws_cognito_user_pools
+{
+  url: String!
+}
+
+enum JobStatus {
+  uploading
+  queued
+  running
+  cancel_requested
+  canceled
+  succeeded
+  failed
+}
+
+enum LanguagePairReadiness {
+  qualified
+  experimental
+}
+
+enum AppConfigSignupMode {
+  invite_only
+  open
+}
+
+enum UsageRecordFinalStatus {
+  uploading
+  queued
+  running
+  cancel_requested
+  canceled
+  succeeded
+  failed
+}
+
+type Mutation {
+  reserveUpload(contentType: String!, sizeBytes: Int!, sha256: String!): UploadReservation @function(name: "FnReserveUpload") @auth(rules: [{allow: private}])
+  createJob(uploadId: String!, source: String!, target: String!, idempotencyKey: String!): JobRef @function(name: "FnCreateJob") @auth(rules: [{allow: private}])
+  cancelJob(jobId: String!): JobRef @function(name: "FnCancelJob") @auth(rules: [{allow: private}])
+  createInvitation(email: String!): InvitationRef @function(name: "FnCreateInvitation") @auth(rules: [{allow: groups, groups: ["admin"]}])
+  revokeInvitation(id: String!): Boolean @function(name: "FnRevokeInvitation") @auth(rules: [{allow: groups, groups: ["admin"]}])
+  setSignupMode(mode: String!): String @function(name: "FnSetSignupMode") @auth(rules: [{allow: groups, groups: ["admin"]}])
+  startCheckout(priceId: String!): UrlResult @function(name: "FnStartCheckout") @auth(rules: [{allow: private}])
+  openBillingPortal: UrlResult @function(name: "FnOpenBillingPortal") @auth(rules: [{allow: private}])
+}
+
+type Query {
+  getArtifactUrl(jobId: String!, name: String!): ArtifactLink @function(name: "FnGetArtifactUrl") @auth(rules: [{allow: private}])
+}

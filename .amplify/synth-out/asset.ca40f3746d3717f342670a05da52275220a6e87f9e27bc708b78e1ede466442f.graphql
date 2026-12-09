@@ -1,0 +1,587 @@
+type Job @aws_iam @aws_cognito_user_pools {
+  ownerSub: String!
+  source: String!
+  target: String!
+  preset: String!
+  status: JobStatus
+  failedByTimeout: Boolean
+  failureReason: String
+  uploadKey: String!
+  createdAt: AWSDateTime!
+  queuedAt: AWSDateTime!
+  enqueuedAt: AWSDateTime
+  startedAt: AWSDateTime
+  finishedAt: AWSDateTime
+  artifacts: [Artifact]
+  id: ID!
+  updatedAt: AWSDateTime!
+}
+
+type Idempotency @aws_iam @aws_cognito_user_pools {
+  jobId: String!
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type Invitation @aws_iam @aws_cognito_user_pools {
+  emailNormalized: String!
+  createdBy: String!
+  usedAt: AWSDateTime
+  revokedAt: AWSDateTime
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type UserProfile @aws_iam @aws_cognito_user_pools {
+  ownerSub: String!
+  email: String!
+  stripeCustomerId: String
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type LanguagePair @aws_iam @aws_cognito_user_pools {
+  source: String!
+  target: String!
+  preset: String!
+  readiness: LanguagePairReadiness
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type AppConfig @aws_iam @aws_cognito_user_pools {
+  signupMode: AppConfigSignupMode
+  billingEnabled: Boolean
+  maxActiveJobs: Int!
+  maxJobsPerDay: Int!
+  queuedDeadlineSec: Int!
+  runningDeadlineSec: Int!
+  changedBy: String
+  changedAt: AWSDateTime
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type Entitlement @aws_iam @aws_cognito_user_pools {
+  ownerSub: String!
+  plan: String!
+  allowsJobs: Boolean!
+  periodEnd: Int
+  lastEventCreated: Int!
+  subscriptions: AWSJSON
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type UsageRecord @aws_iam @aws_cognito_user_pools {
+  ownerSub: String!
+  source: String!
+  target: String!
+  inputSeconds: Float
+  finalStatus: UsageRecordFinalStatus
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type StripeEvent @aws_iam @aws_cognito_user_pools {
+  processedAt: AWSDateTime!
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type AuditEvent @aws_iam @aws_cognito_user_pools {
+  actorSub: String!
+  action: String!
+  target: String!
+  id: ID!
+  createdAt: AWSDateTime!
+  updatedAt: AWSDateTime!
+}
+
+type Artifact @aws_iam @aws_cognito_user_pools {
+  name: String!
+  key: String!
+  sizeBytes: Int
+}
+
+type UploadReservation @aws_cognito_user_pools @aws_iam {
+  uploadId: String!
+  url: String!
+  headers: AWSJSON!
+  expiresInSec: Int!
+}
+
+type JobRef @aws_cognito_user_pools @aws_iam {
+  id: String!
+  status: String!
+  failureReason: String
+}
+
+type ArtifactLink @aws_cognito_user_pools @aws_iam {
+  url: String!
+  expiresInSec: Int!
+}
+
+type InvitationRef @aws_cognito_user_pools(cognito_groups: ["admin"]) @aws_iam {
+  id: String!
+  emailNormalized: String!
+}
+
+type UrlResult @aws_cognito_user_pools @aws_iam {
+  url: String!
+}
+
+enum JobStatus {
+  uploading
+  queued
+  running
+  cancel_requested
+  canceled
+  succeeded
+  failed
+}
+
+enum LanguagePairReadiness {
+  qualified
+  experimental
+}
+
+enum AppConfigSignupMode {
+  invite_only
+  open
+}
+
+enum UsageRecordFinalStatus {
+  uploading
+  queued
+  running
+  cancel_requested
+  canceled
+  succeeded
+  failed
+}
+
+type Mutation @aws_iam {
+  reserveUpload(contentType: String!, sizeBytes: Int!, sha256: String!): UploadReservation @aws_iam @aws_cognito_user_pools
+  createJob(uploadId: String!, source: String!, target: String!, idempotencyKey: String!): JobRef @aws_iam @aws_cognito_user_pools
+  cancelJob(jobId: String!): JobRef @aws_iam @aws_cognito_user_pools
+  createInvitation(email: String!): InvitationRef @aws_iam @aws_cognito_user_pools
+  revokeInvitation(id: String!): Boolean @aws_iam @aws_cognito_user_pools
+  setSignupMode(mode: String!): String @aws_iam @aws_cognito_user_pools
+  startCheckout(priceId: String!): UrlResult @aws_iam @aws_cognito_user_pools
+  openBillingPortal: UrlResult @aws_iam @aws_cognito_user_pools
+}
+
+type Query @aws_iam {
+  getJob(id: ID!): Job @aws_iam @aws_cognito_user_pools
+  listJobs(filter: ModelJobFilterInput, limit: Int, nextToken: String): ModelJobConnection @aws_iam @aws_cognito_user_pools
+  listJobByOwnerSubAndCreatedAt(ownerSub: String!, createdAt: ModelStringKeyConditionInput, sortDirection: ModelSortDirection, filter: ModelJobFilterInput, limit: Int, nextToken: String): ModelJobConnection @aws_iam @aws_cognito_user_pools
+  listJobByStatusAndQueuedAt(status: JobStatus!, queuedAt: ModelStringKeyConditionInput, sortDirection: ModelSortDirection, filter: ModelJobFilterInput, limit: Int, nextToken: String): ModelJobConnection @aws_iam @aws_cognito_user_pools
+  getIdempotency(id: ID!): Idempotency @aws_iam @aws_cognito_user_pools
+  listIdempotencies(filter: ModelIdempotencyFilterInput, limit: Int, nextToken: String): ModelIdempotencyConnection @aws_iam @aws_cognito_user_pools
+  getInvitation(id: ID!): Invitation @aws_iam @aws_cognito_user_pools
+  listInvitations(filter: ModelInvitationFilterInput, limit: Int, nextToken: String): ModelInvitationConnection @aws_iam @aws_cognito_user_pools
+  listInvitationByEmailNormalized(emailNormalized: String!, sortDirection: ModelSortDirection, filter: ModelInvitationFilterInput, limit: Int, nextToken: String): ModelInvitationConnection @aws_iam @aws_cognito_user_pools
+  getUserProfile(id: ID!): UserProfile @aws_iam @aws_cognito_user_pools
+  listUserProfiles(filter: ModelUserProfileFilterInput, limit: Int, nextToken: String): ModelUserProfileConnection @aws_iam @aws_cognito_user_pools
+  listUserProfileByStripeCustomerId(stripeCustomerId: String!, sortDirection: ModelSortDirection, filter: ModelUserProfileFilterInput, limit: Int, nextToken: String): ModelUserProfileConnection @aws_iam @aws_cognito_user_pools
+  getLanguagePair(id: ID!): LanguagePair @aws_iam @aws_cognito_user_pools
+  listLanguagePairs(filter: ModelLanguagePairFilterInput, limit: Int, nextToken: String): ModelLanguagePairConnection @aws_iam @aws_cognito_user_pools
+  getAppConfig(id: ID!): AppConfig @aws_iam @aws_cognito_user_pools
+  listAppConfigs(filter: ModelAppConfigFilterInput, limit: Int, nextToken: String): ModelAppConfigConnection @aws_iam @aws_cognito_user_pools
+  getEntitlement(id: ID!): Entitlement @aws_iam @aws_cognito_user_pools
+  listEntitlements(filter: ModelEntitlementFilterInput, limit: Int, nextToken: String): ModelEntitlementConnection @aws_iam @aws_cognito_user_pools
+  getUsageRecord(id: ID!): UsageRecord @aws_iam @aws_cognito_user_pools
+  listUsageRecords(filter: ModelUsageRecordFilterInput, limit: Int, nextToken: String): ModelUsageRecordConnection @aws_iam @aws_cognito_user_pools
+  getStripeEvent(id: ID!): StripeEvent @aws_iam @aws_cognito_user_pools
+  listStripeEvents(filter: ModelStripeEventFilterInput, limit: Int, nextToken: String): ModelStripeEventConnection @aws_iam @aws_cognito_user_pools
+  getAuditEvent(id: ID!): AuditEvent @aws_iam @aws_cognito_user_pools
+  listAuditEvents(filter: ModelAuditEventFilterInput, limit: Int, nextToken: String): ModelAuditEventConnection @aws_iam @aws_cognito_user_pools
+  getArtifactUrl(jobId: String!, name: String!): ArtifactLink @aws_iam @aws_cognito_user_pools
+}
+
+input AmplifyAIConversationTurnErrorInput {
+  errorType: String!
+  message: String!
+}
+
+input ModelStringInput {
+  ne: String
+  eq: String
+  le: String
+  lt: String
+  ge: String
+  gt: String
+  contains: String
+  notContains: String
+  between: [String]
+  beginsWith: String
+  attributeExists: Boolean
+  attributeType: ModelAttributeTypes
+  size: ModelSizeInput
+}
+
+input ModelIntInput {
+  ne: Int
+  eq: Int
+  le: Int
+  lt: Int
+  ge: Int
+  gt: Int
+  between: [Int]
+  attributeExists: Boolean
+  attributeType: ModelAttributeTypes
+}
+
+input ModelFloatInput {
+  ne: Float
+  eq: Float
+  le: Float
+  lt: Float
+  ge: Float
+  gt: Float
+  between: [Float]
+  attributeExists: Boolean
+  attributeType: ModelAttributeTypes
+}
+
+input ModelBooleanInput {
+  ne: Boolean
+  eq: Boolean
+  attributeExists: Boolean
+  attributeType: ModelAttributeTypes
+}
+
+input ModelIDInput {
+  ne: ID
+  eq: ID
+  le: ID
+  lt: ID
+  ge: ID
+  gt: ID
+  contains: ID
+  notContains: ID
+  between: [ID]
+  beginsWith: ID
+  attributeExists: Boolean
+  attributeType: ModelAttributeTypes
+  size: ModelSizeInput
+}
+
+input ModelSubscriptionStringInput {
+  ne: String
+  eq: String
+  le: String
+  lt: String
+  ge: String
+  gt: String
+  contains: String
+  notContains: String
+  between: [String]
+  beginsWith: String
+  in: [String]
+  notIn: [String]
+}
+
+input ModelSubscriptionIntInput {
+  ne: Int
+  eq: Int
+  le: Int
+  lt: Int
+  ge: Int
+  gt: Int
+  between: [Int]
+  in: [Int]
+  notIn: [Int]
+}
+
+input ModelSubscriptionFloatInput {
+  ne: Float
+  eq: Float
+  le: Float
+  lt: Float
+  ge: Float
+  gt: Float
+  between: [Float]
+  in: [Float]
+  notIn: [Float]
+}
+
+input ModelSubscriptionBooleanInput {
+  ne: Boolean
+  eq: Boolean
+}
+
+input ModelSubscriptionIDInput {
+  ne: ID
+  eq: ID
+  le: ID
+  lt: ID
+  ge: ID
+  gt: ID
+  contains: ID
+  notContains: ID
+  between: [ID]
+  beginsWith: ID
+  in: [ID]
+  notIn: [ID]
+}
+
+enum ModelAttributeTypes {
+  binary
+  binarySet
+  bool
+  list
+  map
+  number
+  numberSet
+  string
+  stringSet
+  _null
+}
+
+input ModelSizeInput {
+  ne: Int
+  eq: Int
+  le: Int
+  lt: Int
+  ge: Int
+  gt: Int
+  between: [Int]
+}
+
+enum ModelSortDirection {
+  ASC
+  DESC
+}
+
+input ArtifactInput {
+  name: String!
+  key: String!
+  sizeBytes: Int
+}
+
+type ModelJobConnection @aws_iam @aws_cognito_user_pools {
+  items: [Job]!
+  nextToken: String
+}
+
+input ModelJobStatusInput {
+  eq: JobStatus
+  ne: JobStatus
+}
+
+input ModelJobFilterInput {
+  ownerSub: ModelStringInput
+  source: ModelStringInput
+  target: ModelStringInput
+  preset: ModelStringInput
+  status: ModelJobStatusInput
+  failedByTimeout: ModelBooleanInput
+  failureReason: ModelStringInput
+  uploadKey: ModelStringInput
+  createdAt: ModelStringInput
+  queuedAt: ModelStringInput
+  enqueuedAt: ModelStringInput
+  startedAt: ModelStringInput
+  finishedAt: ModelStringInput
+  id: ModelIDInput
+  updatedAt: ModelStringInput
+  and: [ModelJobFilterInput]
+  or: [ModelJobFilterInput]
+  not: ModelJobFilterInput
+}
+
+type ModelIdempotencyConnection @aws_iam @aws_cognito_user_pools {
+  items: [Idempotency]!
+  nextToken: String
+}
+
+input ModelIdempotencyFilterInput {
+  jobId: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelIdempotencyFilterInput]
+  or: [ModelIdempotencyFilterInput]
+  not: ModelIdempotencyFilterInput
+}
+
+type ModelInvitationConnection @aws_iam @aws_cognito_user_pools {
+  items: [Invitation]!
+  nextToken: String
+}
+
+input ModelInvitationFilterInput {
+  emailNormalized: ModelStringInput
+  createdBy: ModelStringInput
+  usedAt: ModelStringInput
+  revokedAt: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelInvitationFilterInput]
+  or: [ModelInvitationFilterInput]
+  not: ModelInvitationFilterInput
+}
+
+type ModelUserProfileConnection @aws_iam @aws_cognito_user_pools {
+  items: [UserProfile]!
+  nextToken: String
+}
+
+input ModelUserProfileFilterInput {
+  ownerSub: ModelStringInput
+  email: ModelStringInput
+  stripeCustomerId: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelUserProfileFilterInput]
+  or: [ModelUserProfileFilterInput]
+  not: ModelUserProfileFilterInput
+}
+
+type ModelLanguagePairConnection @aws_iam @aws_cognito_user_pools {
+  items: [LanguagePair]!
+  nextToken: String
+}
+
+input ModelLanguagePairReadinessInput {
+  eq: LanguagePairReadiness
+  ne: LanguagePairReadiness
+}
+
+input ModelLanguagePairFilterInput {
+  source: ModelStringInput
+  target: ModelStringInput
+  preset: ModelStringInput
+  readiness: ModelLanguagePairReadinessInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelLanguagePairFilterInput]
+  or: [ModelLanguagePairFilterInput]
+  not: ModelLanguagePairFilterInput
+}
+
+type ModelAppConfigConnection @aws_iam @aws_cognito_user_pools {
+  items: [AppConfig]!
+  nextToken: String
+}
+
+input ModelAppConfigSignupModeInput {
+  eq: AppConfigSignupMode
+  ne: AppConfigSignupMode
+}
+
+input ModelAppConfigFilterInput {
+  signupMode: ModelAppConfigSignupModeInput
+  billingEnabled: ModelBooleanInput
+  maxActiveJobs: ModelIntInput
+  maxJobsPerDay: ModelIntInput
+  queuedDeadlineSec: ModelIntInput
+  runningDeadlineSec: ModelIntInput
+  changedBy: ModelStringInput
+  changedAt: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelAppConfigFilterInput]
+  or: [ModelAppConfigFilterInput]
+  not: ModelAppConfigFilterInput
+}
+
+type ModelEntitlementConnection @aws_iam @aws_cognito_user_pools {
+  items: [Entitlement]!
+  nextToken: String
+}
+
+input ModelEntitlementFilterInput {
+  ownerSub: ModelStringInput
+  plan: ModelStringInput
+  allowsJobs: ModelBooleanInput
+  periodEnd: ModelIntInput
+  lastEventCreated: ModelIntInput
+  subscriptions: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelEntitlementFilterInput]
+  or: [ModelEntitlementFilterInput]
+  not: ModelEntitlementFilterInput
+}
+
+type ModelUsageRecordConnection @aws_iam @aws_cognito_user_pools {
+  items: [UsageRecord]!
+  nextToken: String
+}
+
+input ModelUsageRecordFinalStatusInput {
+  eq: UsageRecordFinalStatus
+  ne: UsageRecordFinalStatus
+}
+
+input ModelUsageRecordFilterInput {
+  ownerSub: ModelStringInput
+  source: ModelStringInput
+  target: ModelStringInput
+  inputSeconds: ModelFloatInput
+  finalStatus: ModelUsageRecordFinalStatusInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelUsageRecordFilterInput]
+  or: [ModelUsageRecordFilterInput]
+  not: ModelUsageRecordFilterInput
+}
+
+type ModelStripeEventConnection @aws_iam @aws_cognito_user_pools {
+  items: [StripeEvent]!
+  nextToken: String
+}
+
+input ModelStripeEventFilterInput {
+  processedAt: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelStripeEventFilterInput]
+  or: [ModelStripeEventFilterInput]
+  not: ModelStripeEventFilterInput
+}
+
+type ModelAuditEventConnection @aws_iam @aws_cognito_user_pools {
+  items: [AuditEvent]!
+  nextToken: String
+}
+
+input ModelAuditEventFilterInput {
+  actorSub: ModelStringInput
+  action: ModelStringInput
+  target: ModelStringInput
+  id: ModelIDInput
+  createdAt: ModelStringInput
+  updatedAt: ModelStringInput
+  and: [ModelAuditEventFilterInput]
+  or: [ModelAuditEventFilterInput]
+  not: ModelAuditEventFilterInput
+}
+
+input ModelStringKeyConditionInput {
+  eq: String
+  le: String
+  lt: String
+  ge: String
+  gt: String
+  between: [String]
+  beginsWith: String
+}

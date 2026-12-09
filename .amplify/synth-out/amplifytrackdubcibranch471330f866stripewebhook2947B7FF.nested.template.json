@@ -1,0 +1,407 @@
+{
+ "Description": "{\"createdOn\":\"Windows\",\"createdBy\":\"AmplifyPipelineDeploy\",\"createdWith\":\"1.19.0\",\"stackType\":\"function-Lambda\",\"metadata\":{}}",
+ "Resources": {
+  "stripewebhooklambdaServiceRole81EC8172": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "stripe-webhook"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "stripewebhooklambdaServiceRoleDefaultPolicyFADFAB76": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataStripeEventNestedStackStripeEventNestedStackResourceC37CA1BDOutputsamplifytrackdubcibranch47133081E896F"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataStripeEventNestedStackStripeEventNestedStackResourceC37CA1BDOutputsamplifytrackdubcibranch47133081E896F"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUserProfileNestedStackUserProfileNestedStackResource60E6DA9COutputsamplifytrackdubcibranch47133DD61167D"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUserProfileNestedStackUserProfileNestedStackResource60E6DA9COutputsamplifytrackdubcibranch47133DD61167D"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:DescribeTable"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataEntitlementNestedStackEntitlementNestedStackResource04EFDEF5Outputsamplifytrackdubcibranch47133CD52AFE6"
+        }
+       ]
+      },
+      {
+       "Action": [
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataEntitlementNestedStackEntitlementNestedStackResource04EFDEF5Outputsamplifytrackdubcibranch47133CD52AFE6"
+        }
+       ]
+      },
+      {
+       "Action": "ssm:GetParameters",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":ssm:",
+           {
+            "Ref": "AWS::Region"
+           },
+           ":",
+           {
+            "Ref": "AWS::AccountId"
+           },
+           ":parameter/amplify/trackdub/ci-branch-471330f866/STRIPE_WEBHOOK_SECRET"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":ssm:",
+           {
+            "Ref": "AWS::Region"
+           },
+           ":",
+           {
+            "Ref": "AWS::AccountId"
+           },
+           ":parameter/amplify/shared/trackdub/STRIPE_WEBHOOK_SECRET"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "stripewebhooklambdaServiceRoleDefaultPolicyFADFAB76",
+    "Roles": [
+     {
+      "Ref": "stripewebhooklambdaServiceRole81EC8172"
+     }
+    ]
+   }
+  },
+  "stripewebhooklambdaF97E31A6": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "x86_64"
+    ],
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+     },
+     "S3Key": "5796265a6e1ba38b50682e6ed6e7531658cc872450fdf5f21e5f4a8355f5ebdb.zip"
+    },
+    "Environment": {
+     "Variables": {
+      "STRIPE_WEBHOOK_SECRET": "<value will be resolved during runtime>",
+      "AMPLIFY_SSM_ENV_CONFIG": "{\"STRIPE_WEBHOOK_SECRET\":{\"path\":\"/amplify/trackdub/ci-branch-471330f866/STRIPE_WEBHOOK_SECRET\",\"sharedPath\":\"/amplify/shared/trackdub/STRIPE_WEBHOOK_SECRET\"}}",
+      "TABLE_STRIPEEVENT": {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          "/",
+          {
+           "Fn::Select": [
+            5,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataStripeEventNestedStackStripeEventNestedStackResourceC37CA1BDOutputsamplifytrackdubcibranch47133081E896F"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "TABLE_USERPROFILE": {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          "/",
+          {
+           "Fn::Select": [
+            5,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUserProfileNestedStackUserProfileNestedStackResource60E6DA9COutputsamplifytrackdubcibranch47133DD61167D"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "TABLE_ENTITLEMENT": {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          "/",
+          {
+           "Fn::Select": [
+            5,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataEntitlementNestedStackEntitlementNestedStackResource04EFDEF5Outputsamplifytrackdubcibranch47133CD52AFE6"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "STRIPE_PLANS": "{}"
+     }
+    },
+    "EphemeralStorage": {
+     "Size": 512
+    },
+    "Handler": "index.handler",
+    "MemorySize": 256,
+    "Role": {
+     "Fn::GetAtt": [
+      "stripewebhooklambdaServiceRole81EC8172",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "amplify:friendly-name",
+      "Value": "stripe-webhook"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "Timeout": 20
+   },
+   "DependsOn": [
+    "stripewebhooklambdaServiceRoleDefaultPolicyFADFAB76",
+    "stripewebhooklambdaServiceRole81EC8172"
+   ]
+  },
+  "stripewebhooklambdaFunctionUrl3C926117": {
+   "Type": "AWS::Lambda::Url",
+   "Properties": {
+    "AuthType": "NONE",
+    "TargetFunctionArn": {
+     "Fn::GetAtt": [
+      "stripewebhooklambdaF97E31A6",
+      "Arn"
+     ]
+    }
+   }
+  },
+  "stripewebhooklambdainvokefunctionurl8EDC785B": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunctionUrl",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "stripewebhooklambdaF97E31A6",
+      "Arn"
+     ]
+    },
+    "FunctionUrlAuthType": "NONE",
+    "Principal": "*"
+   }
+  },
+  "stripewebhooklambdainvokefunctionF2142DA4": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "stripewebhooklambdaF97E31A6",
+      "Arn"
+     ]
+    },
+    "InvokedViaFunctionUrl": true,
+    "Principal": "*"
+   }
+  }
+ },
+ "Outputs": {
+  "amplifytrackdubcibranch471330f866stripewebhookstripewebhooklambda6A06BA4FRef": {
+   "Value": {
+    "Ref": "stripewebhooklambdaF97E31A6"
+   }
+  },
+  "amplifytrackdubcibranch471330f866stripewebhookstripewebhooklambdaFunctionUrl2F42D43BFunctionUrl": {
+   "Value": {
+    "Fn::GetAtt": [
+     "stripewebhooklambdaFunctionUrl3C926117",
+     "FunctionUrl"
+    ]
+   }
+  }
+ },
+ "Parameters": {
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataStripeEventNestedStackStripeEventNestedStackResourceC37CA1BDOutputsamplifytrackdubcibranch47133081E896F": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataUserProfileNestedStackUserProfileNestedStackResource60E6DA9COutputsamplifytrackdubcibranch47133DD61167D": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataEntitlementNestedStackEntitlementNestedStackResource04EFDEF5Outputsamplifytrackdubcibranch47133CD52AFE6": {
+   "Type": "String"
+  }
+ }
+}

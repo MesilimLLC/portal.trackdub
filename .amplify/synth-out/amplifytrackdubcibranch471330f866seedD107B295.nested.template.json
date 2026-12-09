@@ -1,0 +1,319 @@
+{
+ "Description": "{\"createdOn\":\"Windows\",\"createdBy\":\"AmplifyPipelineDeploy\",\"createdWith\":\"1.25.1\",\"stackType\":\"custom\",\"metadata\":{}}",
+ "Resources": {
+  "SeedLanguagePairenesBD4323CD": {
+   "Type": "Custom::AWS",
+   "Properties": {
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+      "Arn"
+     ]
+    },
+    "Create": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"service\":\"DynamoDB\",\"action\":\"putItem\",\"parameters\":{\"TableName\":\"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471240F91F3"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\",\"Item\":{\"id\":{\"S\":\"en-es\"},\"source\":{\"S\":\"en\"},\"target\":{\"S\":\"es\"},\"preset\":{\"S\":\"poc-server-v1\"},\"readiness\":{\"S\":\"qualified\"},\"createdAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"updatedAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"__typename\":{\"S\":\"LanguagePair\"}},\"ConditionExpression\":\"attribute_not_exists(id)\"},\"physicalResourceId\":{\"id\":\"seed-LanguagePair-en-es\"},\"ignoreErrorCodesMatching\":\"ConditionalCheckFailedException\"}"
+      ]
+     ]
+    },
+    "InstallLatestAwsSdk": true
+   },
+   "DependsOn": [
+    "SeedLanguagePairenesCustomResourcePolicyE042C352"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "SeedLanguagePairenesCustomResourcePolicyE042C352": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "dynamodb:PutItem",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471240F91F3"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "SeedLanguagePairenesCustomResourcePolicyE042C352",
+    "Roles": [
+     {
+      "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2"
+     }
+    ]
+   }
+  },
+  "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ]
+   }
+  },
+  "AWS679f53fac002430cb0da5b7982bd22872D164C4C": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+     },
+     "S3Key": "107fad8963264825cc449bcfac9d72effef186dd868b2c29670e8eb13ddcaee0.zip"
+    },
+    "Handler": "index.handler",
+    "Role": {
+     "Fn::GetAtt": [
+      "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs24.x",
+    "Tags": [
+     {
+      "Key": "amplify:app-id",
+      "Value": "trackdub"
+     },
+     {
+      "Key": "amplify:branch-name",
+      "Value": "ci"
+     },
+     {
+      "Key": "amplify:deployment-type",
+      "Value": "branch"
+     },
+     {
+      "Key": "created-by",
+      "Value": "amplify"
+     }
+    ],
+    "Timeout": 120
+   },
+   "DependsOn": [
+    "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2"
+   ]
+  },
+  "SeedLanguagePairenzh871265CC": {
+   "Type": "Custom::AWS",
+   "Properties": {
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+      "Arn"
+     ]
+    },
+    "Create": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"service\":\"DynamoDB\",\"action\":\"putItem\",\"parameters\":{\"TableName\":\"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471240F91F3"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\",\"Item\":{\"id\":{\"S\":\"en-zh\"},\"source\":{\"S\":\"en\"},\"target\":{\"S\":\"zh\"},\"preset\":{\"S\":\"poc-server-zh-v1\"},\"readiness\":{\"S\":\"qualified\"},\"createdAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"updatedAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"__typename\":{\"S\":\"LanguagePair\"}},\"ConditionExpression\":\"attribute_not_exists(id)\"},\"physicalResourceId\":{\"id\":\"seed-LanguagePair-en-zh\"},\"ignoreErrorCodesMatching\":\"ConditionalCheckFailedException\"}"
+      ]
+     ]
+    },
+    "InstallLatestAwsSdk": true
+   },
+   "DependsOn": [
+    "SeedLanguagePairenzhCustomResourcePolicy4F388C8D"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "SeedLanguagePairenzhCustomResourcePolicy4F388C8D": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "dynamodb:PutItem",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471240F91F3"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "SeedLanguagePairenzhCustomResourcePolicy4F388C8D",
+    "Roles": [
+     {
+      "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2"
+     }
+    ]
+   }
+  },
+  "SeedAppConfigglobal1518C9D8": {
+   "Type": "Custom::AWS",
+   "Properties": {
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "AWS679f53fac002430cb0da5b7982bd22872D164C4C",
+      "Arn"
+     ]
+    },
+    "Create": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"service\":\"DynamoDB\",\"action\":\"putItem\",\"parameters\":{\"TableName\":\"",
+       {
+        "Fn::Select": [
+         1,
+         {
+          "Fn::Split": [
+           "/",
+           {
+            "Fn::Select": [
+             5,
+             {
+              "Fn::Split": [
+               ":",
+               {
+                "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f864FD02D72"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "\",\"Item\":{\"id\":{\"S\":\"global\"},\"signupMode\":{\"S\":\"invite_only\"},\"billingEnabled\":{\"BOOL\":false},\"maxActiveJobs\":{\"N\":\"5\"},\"maxJobsPerDay\":{\"N\":\"20\"},\"queuedDeadlineSec\":{\"N\":\"3600\"},\"runningDeadlineSec\":{\"N\":\"7200\"},\"changedBy\":{\"S\":\"seed\"},\"changedAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"createdAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"updatedAt\":{\"S\":\"2026-12-08T12:26:41.797Z\"},\"__typename\":{\"S\":\"AppConfig\"}},\"ConditionExpression\":\"attribute_not_exists(id)\"},\"physicalResourceId\":{\"id\":\"seed-AppConfig-global\"},\"ignoreErrorCodesMatching\":\"ConditionalCheckFailedException\"}"
+      ]
+     ]
+    },
+    "InstallLatestAwsSdk": true
+   },
+   "DependsOn": [
+    "SeedAppConfigglobalCustomResourcePolicyBBC2AD2D"
+   ],
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "SeedAppConfigglobalCustomResourcePolicyBBC2AD2D": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "dynamodb:PutItem",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f864FD02D72"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "SeedAppConfigglobalCustomResourcePolicyBBC2AD2D",
+    "Roles": [
+     {
+      "Ref": "AWS679f53fac002430cb0da5b7982bd2287ServiceRoleC1EA0FF2"
+     }
+    ]
+   }
+  }
+ },
+ "Parameters": {
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataLanguagePairNestedStackLanguagePairNestedStackResource3B7E478COutputsamplifytrackdubcibranch471240F91F3": {
+   "Type": "String"
+  },
+  "referencetoamplifytrackdubcibranch471330f866dataNestedStackdataNestedStackResource62B5358EOutputsamplifytrackdubcibranch471330f866dataamplifyDataAppConfigNestedStackAppConfigNestedStackResource527A9BBEOutputsamplifytrackdubcibranch471330f864FD02D72": {
+   "Type": "String"
+  }
+ }
+}

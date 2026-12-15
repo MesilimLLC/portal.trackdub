@@ -18,6 +18,8 @@ export type JobRow = {
   finishedAt?: Date;
   artifacts: JobArtifact[];
   createdAt: Date;
+  /** Set on every write; absent only on rows created before it was tracked. */
+  updatedAt?: Date;
 };
 
 export type JobPatch = Partial<Omit<JobRow, 'id' | 'ownerSub' | 'createdAt'>>;

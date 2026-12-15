@@ -129,8 +129,15 @@ wire(
 wire(
     backend.postConfirmation.resources.lambda as LambdaFunction,
     'PostConfirmation',
-    ['USERPROFILE_TABLE'],
-    [allow(['dynamodb:PutItem'], [UserProfile.tableArn])],
+    ['USERPROFILE_TABLE', 'INVITATION_TABLE', 'INVITATION_EMAIL_INDEX'],
+    [
+        allow(['dynamodb:PutItem'], [UserProfile.tableArn]),
+        // Native invite consumption is deferred to confirmation.
+        allow(
+            ['dynamodb:Query', 'dynamodb:UpdateItem'],
+            [Invitation.tableArn, `${Invitation.tableArn}/index/${INVITATION_EMAIL_INDEX}`],
+        ),
+    ],
 );
 // ---- cancel-job / artifact-url (task 6.8) ----
 {

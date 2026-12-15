@@ -7,13 +7,18 @@ import { GetParametersCommand, SSMClient } from '@aws-sdk/client-ssm';
  * handler reads them once per container.
  */
 const ssm = new SSMClient({});
-let cache: Promise<Record<string, string>> | undefined;
+// Keyed by prefix + requested names: different functions in the same process
+// (or tests) must not receive a previous call's result set.
+const cache = new Map<string, Promise<Record<string, string>>>();
 
 export function loadRuntimeConfig(
   prefix: string,
   names: readonly string[],
 ): Promise<Record<string, string>> {
-  cache ??= (async () => {
+  const key = `${prefix}\u0000${[...names].sort().join('\u0000')}`;
+  const existing = cache.get(key);
+  if (existing) return existing;
+  const pending = (async () => {
     const out = await ssm.send(
       new GetParametersCommand({ Names: names.map((n) => `${prefix}/${n}`) }),
     );
@@ -25,8 +30,9 @@ export function loadRuntimeConfig(
     if (missing.length > 0) throw new Error(`missing_config:${missing.join(',')}`);
     return values;
   })().catch((e) => {
-    cache = undefined; // do not cache a failure
+    cache.delete(key); // do not cache a failure
     throw e;
   });
-  return cache;
+  cache.set(key, pending);
+  return pending;
 }

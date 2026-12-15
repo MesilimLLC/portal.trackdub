@@ -141,6 +141,14 @@ export function mapAuthError(error: unknown): MappedAuthError {
       message: "Password does not meet the requirements.",
     };
   }
+  if (name === "IncompleteSignInException") {
+    return {
+      kind: "unknown",
+      status: 400,
+      code: "INCOMPLETE_SIGN_IN",
+      message: message || "Additional steps are required to finish signing in.",
+    };
+  }
   return {
     kind: "unknown",
     status: 500,

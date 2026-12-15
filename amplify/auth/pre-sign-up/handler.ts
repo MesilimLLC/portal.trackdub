@@ -115,7 +115,15 @@ const usersPort = (userPoolId: string): UserDirectoryPort => ({
         Limit: 10,
       }),
     );
-    const native = (out.Users ?? []).find((u) => u.UserStatus !== 'EXTERNAL_PROVIDER');
+    // Only link into an account that already proved it owns the address.
+    // Matching an UNCONFIRMED native user would let an attacker who signed up
+    // with the victim's email (without confirming) capture the victim's first
+    // federated sign-in.
+    const native = (out.Users ?? []).find(
+      (u) =>
+        u.UserStatus === 'CONFIRMED' &&
+        u.Attributes?.some((a) => a.Name === 'email_verified' && a.Value === 'true'),
+    );
     return native?.Username ? { username: native.Username } : undefined;
   },
   async linkProvider(destinationUsername, providerName, providerUserId) {

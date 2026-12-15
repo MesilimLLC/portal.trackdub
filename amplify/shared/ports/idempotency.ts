@@ -8,4 +8,9 @@ export interface IdempotencyPort {
    * the existing jobId is returned with created=false and nothing is changed.
    */
   createIfAbsent(ownerSub: string, key: string, jobId: string): Promise<IdempotencyResult>;
+  /**
+   * Removes a claim whose job was never created, so a retry with the same key
+   * can make progress instead of returning `idempotency_unresolved` forever.
+   */
+  release(ownerSub: string, key: string): Promise<void>;
 }

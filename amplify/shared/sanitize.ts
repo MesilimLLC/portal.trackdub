@@ -13,6 +13,12 @@ const BUCKET_WORD = /\b(bucket)\s+(?:named\s+)?["'`]?[a-z0-9][a-z0-9.-]{2,62}["'
 const WIN_PATH = /\b[A-Za-z]:[\\/][^\s"'<>|*?:]*/g;
 const UNC_PATH = /\\\\[^\s"'<>\\]+(?:\\[^\s"'<>\\]+)*/g;
 const POSIX_PATH = /(?<![A-Za-z0-9:/])\/(?:[A-Za-z0-9._@~+-]+\/)+[A-Za-z0-9._@~+-]*/g;
+// Single-segment absolute paths such as `/tmp` (POSIX_PATH needs an interior
+// slash, so it missed these).
+const ABS_SINGLE = /(?<![A-Za-z0-9:/])\/[A-Za-z0-9._@~+-]+(?![A-Za-z0-9._@~+-])/g;
+// Relative paths with a file extension, such as `src/config/app.json`.
+const REL_PATH =
+  /(?<![A-Za-z0-9._@~+-])(?:[A-Za-z0-9._@~+-]+\/)+[A-Za-z0-9._@~+-]+\.[A-Za-z0-9]{1,8}\b/g;
 const HOME_PATH = /(?<![A-Za-z0-9])~\/[^\s"'<>]*/g;
 const STACK_FRAME_LINE = /^[ \t]*at\s+.*$/gm;
 const STACK_FRAME_INLINE = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^)]*\)/g;
@@ -32,6 +38,8 @@ export function userSafeMessage(raw: string): string {
   s = s.replace(WIN_PATH, REDACTED);
   s = s.replace(HOME_PATH, REDACTED);
   s = s.replace(POSIX_PATH, REDACTED);
+  s = s.replace(REL_PATH, REDACTED);
+  s = s.replace(ABS_SINGLE, REDACTED);
   s = s.replace(/\n{2,}/g, "\n").trim();
   return s;
 }

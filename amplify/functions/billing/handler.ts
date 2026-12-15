@@ -23,6 +23,10 @@ const profiles: ProfileStore = {
       new GetItemCommand({
         TableName: (await cfg()).USERPROFILE_TABLE,
         Key: { id: { S: sub } },
+        // ensureCustomer re-reads after losing the conditional write; an
+        // eventually consistent read could miss the winner and report a
+        // spurious customer_conflict.
+        ConsistentRead: true,
       }),
     );
     if (!out.Item) return undefined;
@@ -61,7 +65,20 @@ async function billingEnabled(): Promise<boolean> {
 function deps(): BillingDeps {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error('missing_env:STRIPE_SECRET_KEY');
-  const base = (process.env.PORTAL_URL ?? '').replace(/\/$/, '');
+  // Stripe rejects relative success/cancel/return URLs, so a missing or
+  // non-absolute PORTAL_URL must fail fast rather than silently produce ''.
+  const portalUrl = process.env.PORTAL_URL;
+  if (!portalUrl) throw new Error('missing_env:PORTAL_URL');
+  let parsed: URL;
+  try {
+    parsed = new URL(portalUrl);
+  } catch {
+    throw new Error('invalid_env:PORTAL_URL');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('invalid_env:PORTAL_URL');
+  }
+  const base = portalUrl.replace(/\/$/, '');
   return {
     stripe: new StripeSdkAdapter(key),
     profiles,

@@ -91,7 +91,10 @@ export function evaluateDeadline(
   if (j.status === 'queued') {
     return now.getTime() - j.queuedAt.getTime() > cfg.queuedMaxMs ? 'timeout' : 'ok';
   }
-  if (j.status === 'running') {
+  // A cancellation is pending until the worker confirms it stopped. If the
+  // worker never reports, the job must still time out like a running one or it
+  // holds the user's active-job allowance forever.
+  if (j.status === 'running' || j.status === 'cancel_requested') {
     const since = (j.startedAt ?? j.queuedAt).getTime();
     return now.getTime() - since > cfg.runningMaxMs ? 'timeout' : 'ok';
   }

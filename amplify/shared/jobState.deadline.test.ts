@@ -37,7 +37,7 @@ describe('Property 15: Deadline evaluation', () => {
           let expected: 'ok' | 'timeout' = 'ok';
           if (status === 'queued') {
             expected = now.getTime() - queuedAt.getTime() > queuedMaxMs ? 'timeout' : 'ok';
-          } else if (status === 'running') {
+          } else if (status === 'running' || status === 'cancel_requested') {
             const since = (startedAt ?? queuedAt).getTime();
             expected = now.getTime() - since > runningMaxMs ? 'timeout' : 'ok';
           }
@@ -47,10 +47,10 @@ describe('Property 15: Deadline evaluation', () => {
     );
   });
 
-  it('is ok for every non-queued/running status regardless of elapsed time', () => {
+  it('is ok for every non-active status regardless of elapsed time', () => {
     runProperty(
       fc.property(
-        fc.constantFrom<JobStatus>('uploading', 'cancel_requested', 'canceled', 'succeeded', 'failed'),
+        fc.constantFrom<JobStatus>('uploading', 'canceled', 'succeeded', 'failed'),
         dateArb,
         ms,
         (status, queuedAt, elapsed) => {

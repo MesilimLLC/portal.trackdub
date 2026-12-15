@@ -127,9 +127,16 @@ export async function handlePreSignUp(
   if (!decision.allow) throw denyError(decision.reason);
 
   if (decision.consumeInvitationId) {
-    const ok = await ports.data.markInvitationUsed(decision.consumeInvitationId, now);
-    // Lost a race with another sign-up using the same invitation.
-    if (!ok) throw denyError('invitation_used');
+    // Native sign-ups are not verified until the confirmation code is entered,
+    // so consuming here would burn the invitation for anyone who merely knows
+    // the address (they could sign up and never confirm). Defer consumption for
+    // the native path to post-confirmation; external identities are already
+    // verified and never reach post-confirmation.
+    if (event.triggerSource !== 'PreSignUp_SignUp') {
+      const ok = await ports.data.markInvitationUsed(decision.consumeInvitationId, now);
+      // Lost a race with another sign-up using the same invitation.
+      if (!ok) throw denyError('invitation_used');
+    }
   }
   return event;
 }

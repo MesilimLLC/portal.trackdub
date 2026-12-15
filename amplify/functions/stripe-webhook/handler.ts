@@ -5,6 +5,7 @@ import {
   GetItemCommand,
   PutItemCommand,
   QueryCommand,
+  UpdateItemCommand,
   type AttributeValue,
 } from '@aws-sdk/client-dynamodb';
 import { loadRuntimeConfig } from '../../shared/runtime-config';
@@ -98,34 +99,60 @@ const entitlements: EntitlementStore = {
   },
   async putIfNewer(sub, next) {
     const now = new Date().toISOString();
-    const item: Record<string, AttributeValue> = {
-      id: { S: sub },
-      ownerSub: { S: sub },
-      plan: { S: next.plan },
-      allowsJobs: { BOOL: next.allowsJobs },
-      lastEventCreated: { N: String(next.lastEventCreated) },
-      lastEventId: { S: next.lastEventId },
-      subscriptionId: { S: next.subscriptionId },
-      status: { S: next.status },
-      // Amplify Data adds these on its own writes; keep rows consistent.
-      createdAt: { S: now },
-      updatedAt: { S: now },
+    const names: Record<string, string> = {
+      '#plan': 'plan',
+      '#allowsJobs': 'allowsJobs',
+      '#lastEventCreated': 'lastEventCreated',
+      '#lastEventId': 'lastEventId',
+      '#subscriptionId': 'subscriptionId',
+      '#status': 'status',
+      '#ownerSub': 'ownerSub',
+      '#updatedAt': 'updatedAt',
+      '#createdAt': 'createdAt',
+      '#periodEnd': 'periodEnd',
+      '#id': 'id',
     };
+    const values: Record<string, AttributeValue> = {
+      ':plan': { S: next.plan },
+      ':allowsJobs': { BOOL: next.allowsJobs },
+      ':c': { N: String(next.lastEventCreated) },
+      ':id': { S: next.lastEventId },
+      ':sub': { S: next.subscriptionId },
+      ':status': { S: next.status },
+      ':ownerSub': { S: sub },
+      ':now': { S: now },
+    };
+    const sets = [
+      '#plan = :plan',
+      '#allowsJobs = :allowsJobs',
+      '#lastEventCreated = :c',
+      '#lastEventId = :id',
+      '#subscriptionId = :sub',
+      '#status = :status',
+      '#ownerSub = :ownerSub',
+      '#updatedAt = :now',
+      // Preserve the first write's creation time across renewals/updates.
+      '#createdAt = if_not_exists(#createdAt, :now)',
+    ];
+    const removes: string[] = [];
     if (next.periodEnd !== undefined) {
-      item.periodEnd = { S: new Date(next.periodEnd * 1000).toISOString() };
+      values[':periodEnd'] = { S: new Date(next.periodEnd * 1000).toISOString() };
+      sets.push('#periodEnd = :periodEnd');
+    } else {
+      removes.push('#periodEnd');
     }
+    const updateExpression = `SET ${sets.join(', ')}${removes.length ? ` REMOVE ${removes.join(', ')}` : ''}`;
     try {
       await ddb.send(
-        new PutItemCommand({
+        new UpdateItemCommand({
           TableName: (await cfg()).ENTITLEMENT_TABLE,
-          Item: item,
+          Key: { id: { S: sub } },
+          UpdateExpression: updateExpression,
           // Out-of-order guard: only a strictly newer (created, id) may overwrite.
           ConditionExpression:
-            'attribute_not_exists(id) OR lastEventCreated < :c OR (lastEventCreated = :c AND lastEventId < :id)',
-          ExpressionAttributeValues: {
-            ':c': { N: String(next.lastEventCreated) },
-            ':id': { S: next.lastEventId },
-          },
+            'attribute_not_exists(#id) OR #lastEventCreated < :c OR (#lastEventCreated = :c AND #lastEventId < :id)',
+          ExpressionAttributeNames: names,
+          ExpressionAttributeValues: values,
         }),
       );
       return true;

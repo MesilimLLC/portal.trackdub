@@ -71,6 +71,10 @@ export class FakeIdempotency implements IdempotencyPort {
     this.rows.put(id, jobId);
     return { created: true, jobId };
   }
+
+  async release(ownerSub: string, key: string): Promise<void> {
+    this.rows.delete(`${ownerSub}\u0000${key}`);
+  }
 }
 
 export class FakeUploadStore implements UploadStorePort {

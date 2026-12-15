@@ -8,7 +8,15 @@ import { decideAccess } from "@/lib/auth/guards";
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
   beforeLoad: async ({ context, location }) => {
-    const session = await context.auth.ensureSession();
+    let session = null;
+    try {
+      session = await context.auth.ensureSession();
+    } catch {
+      // Transient outage: do not reject into the root error boundary. The
+      // parent shell renders a retryable banner and the Worker still enforces
+      // authorization; the child guard must behave like the parent guard.
+      return;
+    }
     const decision = decideAccess(session, location, { requireAdmin: true });
     if (decision.kind === "login") {
       throw redirect({ to: "/login", search: { redirect: decision.redirect } });

@@ -56,7 +56,9 @@ const schema = a.schema({
   Artifact: a.customType({
     name: a.string().required(),
     key: a.string().required(),
-    sizeBytes: a.integer().required(),
+    // GraphQL Int is 32-bit; artifacts can exceed 2 GiB. Float is 64-bit-safe
+    // for byte counts well past Number.MAX_SAFE_INTEGER.
+    sizeBytes: a.float().required(),
   }),
   ReserveUploadResult: a.customType({
     uploadId: a.string().required(),

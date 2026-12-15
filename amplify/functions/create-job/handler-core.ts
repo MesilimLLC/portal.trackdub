@@ -76,59 +76,98 @@ export async function createJob(
     });
   }
 
-  const pairs = await deps.config.listLanguagePairs();
-  const pair = resolvePreset(pairs, req.source, req.target);
-  if (!pair) {
-    return fail({
-      code: 'validation',
-      message: `Unsupported language pair: ${req.source} to ${req.target}.`,
+  // The claim is written before validation/admission so a reused key still
+  // returns the original job. Every rejection or throw before `jobs.create`
+  // must release it, otherwise the key points at a job that will never exist
+  // and every retry returns `idempotency_unresolved`.
+  const release = () =>
+    deps.idempotency.release(caller.sub, req.idempotencyKey).catch(() => undefined);
+
+  const prepare = async (): Promise<
+    { ok: true; job: JobRow; pair: LanguagePair } | { ok: false; error: CreateJobError }
+  > => {
+    const pairs = await deps.config.listLanguagePairs();
+    const pair = resolvePreset(pairs, req.source, req.target);
+    if (!pair) {
+      return {
+        ok: false,
+        error: {
+          code: 'validation',
+          message: `Unsupported language pair: ${req.source} to ${req.target}.`,
+        },
+      };
+    }
+
+    const inputKey = uploadKey(caller.sub, req.uploadId);
+    const head = ownsUploadKey(caller.sub, inputKey)
+      ? await deps.uploads.headObject(inputKey)
+      : { exists: false };
+    if (!head.exists) {
+      return {
+        ok: false,
+        error: { code: 'upload_not_found', message: 'The uploaded video was not found.' },
+      };
+    }
+
+    const now = deps.clock.now();
+    const [appConfig, owned, entitlement] = await Promise.all([
+      deps.config.getAppConfig(),
+      deps.jobs.queryByOwner(caller.sub),
+      deps.config.getEntitlement(caller.sub),
+    ]);
+    const decision = admit({
+      emailVerified: caller.emailVerified,
+      active: owned.filter((j) => !isTerminal(j.status)).length,
+      createdToday: owned.filter((j) => sameUtcDay(j.createdAt, now)).length,
+      limits: appConfig.limits,
+      billing: { enabled: appConfig.billingEnabled, ...(entitlement ? { entitlement } : {}) },
     });
-  }
+    if (!decision.allow) {
+      return {
+        ok: false,
+        error: {
+          code: 'admission',
+          reason: decision.reason,
+          ...(decision.plan ? { plan: decision.plan } : {}),
+          message: `Job not admitted: ${decision.reason}.`,
+        },
+      };
+    }
 
-  const inputKey = uploadKey(caller.sub, req.uploadId);
-  const head = ownsUploadKey(caller.sub, inputKey)
-    ? await deps.uploads.headObject(inputKey)
-    : { exists: false };
-  if (!head.exists) {
-    return fail({ code: 'upload_not_found', message: 'The uploaded video was not found.' });
-  }
-
-  const now = deps.clock.now();
-  const [appConfig, owned, entitlement] = await Promise.all([
-    deps.config.getAppConfig(),
-    deps.jobs.queryByOwner(caller.sub),
-    deps.config.getEntitlement(caller.sub),
-  ]);
-  const decision = admit({
-    emailVerified: caller.emailVerified,
-    active: owned.filter((j) => !isTerminal(j.status)).length,
-    createdToday: owned.filter((j) => sameUtcDay(j.createdAt, now)).length,
-    limits: appConfig.limits,
-    billing: { enabled: appConfig.billingEnabled, ...(entitlement ? { entitlement } : {}) },
-  });
-  if (!decision.allow) {
-    return fail({
-      code: 'admission',
-      reason: decision.reason,
-      ...(decision.plan ? { plan: decision.plan } : {}),
-      message: `Job not admitted: ${decision.reason}.`,
-    });
-  }
-
-  const job: JobRow = {
-    id: jobId,
-    ownerSub: caller.sub,
-    source: pair.source,
-    target: pair.target,
-    preset: pair.preset,
-    status: 'queued',
-    failedByTimeout: false,
-    uploadKey: inputKey,
-    queuedAt: now,
-    artifacts: [],
-    createdAt: now,
+    const job: JobRow = {
+      id: jobId,
+      ownerSub: caller.sub,
+      source: pair.source,
+      target: pair.target,
+      preset: pair.preset,
+      status: 'queued',
+      failedByTimeout: false,
+      uploadKey: inputKey,
+      queuedAt: now,
+      artifacts: [],
+      createdAt: now,
+    };
+    return { ok: true, job, pair };
   };
-  await deps.jobs.create(job);
+
+  let prepared: Awaited<ReturnType<typeof prepare>>;
+  try {
+    prepared = await prepare();
+  } catch (e) {
+    await release();
+    throw e;
+  }
+  if (!prepared.ok) {
+    await release();
+    return fail(prepared.error);
+  }
+  const { job, pair } = prepared;
+  try {
+    await deps.jobs.create(job);
+  } catch (e) {
+    await release();
+    throw e;
+  }
 
   try {
     await deps.queue.send(buildJobMessage(job, pair));

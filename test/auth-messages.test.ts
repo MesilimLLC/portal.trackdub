@@ -9,7 +9,12 @@ import {
 
 describe("signupDeniedMessage", () => {
   it("states sign-up is by invitation for every invitation reason", () => {
-    for (const r of ["invitation_required", "invitation_expired", "invitation_used", "invitation_revoked"] as const) {
+    for (const r of [
+      "invitation_required",
+      "invitation_expired",
+      "invitation_used",
+      "invitation_revoked",
+    ] as const) {
       expect(signupDeniedMessage(r)).toMatch(/by invitation/i);
     }
   });
@@ -33,15 +38,15 @@ describe("signupDeniedMessage", () => {
 
 describe("authFailureMessage", () => {
   it("uses the invitation text for a denial with a reason", () => {
-    expect(authFailureMessage({ kind: "signup_denied", reason: "invitation_used", message: "x" })).toBe(
-      signupDeniedMessage("invitation_used"),
-    );
+    expect(
+      authFailureMessage({ kind: "signup_denied", reason: "invitation_used", message: "x" }),
+    ).toBe(signupDeniedMessage("invitation_used"));
   });
 
   it("uses one generic message for invalid credentials", () => {
-    expect(authFailureMessage({ kind: "invalid_credentials", message: "User does not exist" })).toBe(
-      "Invalid email or password.",
-    );
+    expect(
+      authFailureMessage({ kind: "invalid_credentials", message: "User does not exist" }),
+    ).toBe("Invalid email or password.");
   });
 });
 

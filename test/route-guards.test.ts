@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  decideAccess,
-  safeRedirectTarget,
-  visibleNavigation,
-} from "../src/lib/auth/guards";
+import { decideAccess, safeRedirectTarget, visibleNavigation } from "../src/lib/auth/guards";
 import type { Session } from "../src/lib/auth/auth-service";
 
 function session(isAdmin: boolean): Session {

@@ -68,7 +68,22 @@ export async function apiJson<T>(
   return parsed.data;
 }
 
-const ADMIN_PATH = /^\/api\/(users|licenses|keys)(\/|\?|$)/;
+/**
+ * True only for admin endpoints. Dot segments and percent-encoded dots are
+ * rejected first: `new URL` would normalize `/api/users/../dubs` to
+ * `/api/dubs`, and a raw-prefix check would otherwise let that through and
+ * attach the bearer token to a non-admin endpoint.
+ */
+function isAdminPath(path: string): boolean {
+  if (path.includes("..") || /%2e/i.test(path)) return false;
+  let pathname: string;
+  try {
+    pathname = new URL(path, "http://admin.invalid").pathname;
+  } catch {
+    return false;
+  }
+  return /^\/api\/(users|licenses|keys)(\/|$)/.test(pathname);
+}
 
 /**
  * Typed JSON fetch for Legacy_API ADMIN endpoints only. Sends the Cognito
@@ -80,7 +95,7 @@ export async function adminApiJson<T>(
   schema: z.ZodType<T>,
   init: RequestInit = {},
 ): Promise<T> {
-  if (!ADMIN_PATH.test(path)) {
+  if (!isAdminPath(path)) {
     throw new ApiRequestError("Not an admin endpoint", 0, "INVALID_PATH");
   }
   const token = await getAccessToken();

@@ -1,6 +1,7 @@
 import {
   AttributeValue,
   ConditionalCheckFailedException,
+  DeleteItemCommand,
   DynamoDBClient,
   GetItemCommand,
   PutItemCommand,
@@ -15,7 +16,13 @@ import type { JobStatus } from '../../shared/jobState';
 import { systemClock } from '../../shared/ports/clock';
 import type { IdempotencyPort } from '../../shared/ports/idempotency';
 import { SqsJobQueue } from '../../shared/ports/jobQueue';
-import type { JobPatch, JobRow, JobStorePort, UpdateResult } from '../../shared/ports/jobStore';
+import type {
+  JobArtifact,
+  JobPatch,
+  JobRow,
+  JobStorePort,
+  UpdateResult,
+} from '../../shared/ports/jobStore';
 import type { UploadStorePort } from '../../shared/ports/uploadStore';
 import { loadRuntimeConfig } from '../../shared/runtime-config';
 import { createHash } from 'node:crypto';
@@ -64,7 +71,7 @@ function rowToItem(j: JobRow): Item {
     uploadKey: { S: j.uploadKey },
     queuedAt: { S: iso(j.queuedAt) },
     createdAt: { S: iso(j.createdAt) },
-    updatedAt: { S: iso(j.createdAt) },
+    updatedAt: { S: iso(j.updatedAt ?? j.createdAt) },
     artifacts: {
       L: j.artifacts.map((a) => ({
         M: { name: { S: a.name }, key: { S: a.key }, sizeBytes: { N: String(a.sizeBytes) } },
@@ -98,6 +105,7 @@ function itemToRow(i: Item): JobRow {
       key: a.M!.key!.S!,
       sizeBytes: Number(a.M!.sizeBytes!.N!),
     })),
+    updatedAt: optDate(i.updatedAt) ?? new Date(i.createdAt!.S!),
   };
   if (i.failureReason?.S !== undefined) row.failureReason = i.failureReason.S;
   const enq = optDate(i.enqueuedAt);
@@ -114,6 +122,19 @@ function patchToValue(key: string, v: unknown): AttributeValue | undefined {
   if (v instanceof Date) return { S: v.toISOString() };
   if (typeof v === 'boolean') return { BOOL: v };
   if (typeof v === 'string') return { S: v };
+  if (Array.isArray(v)) {
+    // JobPatch carries `artifacts: JobArtifact[]`; DynamoDB stores it as a list
+    // of maps. Without this branch every worker_succeeded write threw.
+    return {
+      L: v.map((a: JobArtifact) => ({
+        M: {
+          name: { S: a.name },
+          key: { S: a.key },
+          sizeBytes: { N: String(a.sizeBytes) },
+        },
+      })),
+    };
+  }
   throw new Error(`unsupported_patch_field:${key}`);
 }
 
@@ -238,6 +259,11 @@ const idempotency: IdempotencyPort = {
       return { created: false, jobId: out.Item!.jobId!.S! };
     }
   },
+  async release(ownerSub, key) {
+    const table = (await cfg()).IDEMPOTENCY_TABLE;
+    const id = createHash('sha256').update(`${ownerSub}\u0000${key}`).digest('hex');
+    await ddb.send(new DeleteItemCommand({ TableName: table, Key: { id: { S: id } } }));
+  },
 };
 
 // ---- Upload existence check (HeadObject on uploads/* only) ----
@@ -343,15 +369,20 @@ function toGraphQlJob(j: JobRow) {
     finishedAt: d(j.finishedAt),
     artifacts: j.artifacts,
     createdAt: d(j.createdAt),
-    updatedAt: d(j.createdAt),
+    updatedAt: d(j.updatedAt ?? j.createdAt),
   };
 }
 
 export const handler = async (event: AppSyncEvent) => {
   const sub = event.identity?.sub;
   if (!sub) throw new Error('unauthorized');
+  // Cognito access tokens (what AppSync user-pool auth forwards) do not carry
+  // `email_verified`; it lives on the ID token. The pool only issues a session
+  // after a native user confirms, and pre-sign-up rejects unverified federated
+  // identities, so an authenticated caller counts as verified when the claim is
+  // absent. A pre-token-generation trigger may still supply it explicitly.
   const ev = event.identity?.claims?.email_verified;
-  const emailVerified = ev === true || ev === 'true';
+  const emailVerified = ev === undefined ? true : ev === true || ev === 'true';
 
   const result = await createJob(
     event.arguments,

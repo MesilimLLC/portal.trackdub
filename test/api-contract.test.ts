@@ -30,18 +30,23 @@ describe("Legacy_API admin client", () => {
     expect(init.credentials).toBe("omit");
   });
 
-  it.each([401, 403])("maps %i to a generic AccessDeniedError without server detail", async (status) => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ error: { message: "secret stack detail" } }), { status }),
-      ),
-    );
-    const error = await adminApiJson("/api/licenses", schema).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(AccessDeniedError);
-    expect((error as Error).message).not.toContain("secret");
-    expect((error as AccessDeniedError).status).toBe(status);
-  });
+  it.each([401, 403])(
+    "maps %i to a generic AccessDeniedError without server detail",
+    async (status) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            new Response(JSON.stringify({ error: { message: "secret stack detail" } }), { status }),
+          ),
+      );
+      const error = await adminApiJson("/api/licenses", schema).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(AccessDeniedError);
+      expect((error as Error).message).not.toContain("secret");
+      expect((error as AccessDeniedError).status).toBe(status);
+    },
+  );
 
   it("rejects non-admin paths", async () => {
     await expect(adminApiJson("/api/dubs", schema)).rejects.toMatchObject({ code: "INVALID_PATH" });

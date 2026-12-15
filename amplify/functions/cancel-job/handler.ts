@@ -5,6 +5,7 @@ import { loadRuntimeConfig } from '../../shared/runtime-config';
 import type { JobStatus } from '../../shared/jobState';
 import type { JobPatch, JobRow, JobStorePort, UpdateResult } from '../../shared/ports/jobStore';
 import { SqsWorkerSignal } from '../../shared/ports/workerSignal';
+import { systemClock } from '../../shared/ports/clock';
 import { cancelJob } from './handler-core';
 
 const ddb = new DynamoDBClient({});
@@ -97,7 +98,7 @@ type AppSyncEvent = {
 export const handler = async (event: AppSyncEvent): Promise<string> => {
   const sub = event.identity?.sub;
   if (!sub) throw new Error('unauthorized');
-  const res = await cancelJob({ jobs, signal }, sub, event.arguments.jobId);
+  const res = await cancelJob({ jobs, signal, clock: systemClock }, sub, event.arguments.jobId);
   if (!res.ok) throw new Error(res.error);
   return res.status;
 };

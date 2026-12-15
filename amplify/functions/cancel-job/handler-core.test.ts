@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakeJobStore, FakeWorkerSignal } from '../../shared/ports/fakes';
+import { FakeClockPort, FakeJobStore, FakeWorkerSignal } from '../../shared/ports/fakes';
 import type { JobRow } from '../../shared/ports/jobStore';
 import { cancelJob } from './handler-core';
 
@@ -12,21 +12,22 @@ async function setup(status: JobRow['status'], ownerSub = 'u1') {
   const jobs = new FakeJobStore();
   await jobs.create(row(status, ownerSub));
   const signal = new FakeWorkerSignal();
-  return { jobs, signal };
+  const clock = new FakeClockPort(new Date('2025-01-01T00:00:00Z'));
+  return { jobs, signal, clock };
 }
 
 describe('cancelJob core', () => {
   it('cancels a queued job without signalling the worker', async () => {
-    const { jobs, signal } = await setup('queued');
-    const r = await cancelJob({ jobs, signal }, 'u1', 'j1');
+    const { jobs, signal, clock } = await setup('queued');
+    const r = await cancelJob({ jobs, signal, clock }, 'u1', 'j1');
     expect(r).toEqual({ ok: true, status: 'canceled' });
     expect((await jobs.get('j1'))?.status).toBe('canceled');
     expect(signal.cancels).toEqual([]);
   });
 
   it('moves a running job to cancel_requested and signals the worker', async () => {
-    const { jobs, signal } = await setup('running');
-    const r = await cancelJob({ jobs, signal }, 'u1', 'j1');
+    const { jobs, signal, clock } = await setup('running');
+    const r = await cancelJob({ jobs, signal, clock }, 'u1', 'j1');
     expect(r).toEqual({ ok: true, status: 'cancel_requested' });
     expect((await jobs.get('j1'))?.status).toBe('cancel_requested');
     expect(signal.cancels).toEqual(['j1']);
@@ -35,8 +36,8 @@ describe('cancelJob core', () => {
   it.each(['succeeded', 'failed', 'canceled'] as const)(
     'rejects cancel on terminal status %s',
     async (status) => {
-      const { jobs, signal } = await setup(status);
-      expect(await cancelJob({ jobs, signal }, 'u1', 'j1')).toEqual({
+      const { jobs, signal, clock } = await setup(status);
+      expect(await cancelJob({ jobs, signal, clock }, 'u1', 'j1')).toEqual({
         ok: false,
         error: 'invalid_transition',
       });
@@ -45,24 +46,40 @@ describe('cancelJob core', () => {
   );
 
   it('returns not_found for a foreign or missing job and changes nothing', async () => {
-    const { jobs, signal } = await setup('queued', 'someone-else');
-    expect(await cancelJob({ jobs, signal }, 'u1', 'j1')).toEqual({ ok: false, error: 'not_found' });
-    expect(await cancelJob({ jobs, signal }, 'u1', 'nope')).toEqual({ ok: false, error: 'not_found' });
+    const { jobs, signal, clock } = await setup('queued', 'someone-else');
+    expect(await cancelJob({ jobs, signal, clock }, 'u1', 'j1')).toEqual({ ok: false, error: 'not_found' });
+    expect(await cancelJob({ jobs, signal, clock }, 'u1', 'nope')).toEqual({ ok: false, error: 'not_found' });
     expect((await jobs.get('j1'))?.status).toBe('queued');
     expect(signal.cancels).toEqual([]);
   });
 
   it('reports signal_failed when the cancel signal is rejected', async () => {
-    const { jobs, signal } = await setup('running');
+    const { jobs, signal, clock } = await setup('running');
     signal.failing = true;
-    expect(await cancelJob({ jobs, signal }, 'u1', 'j1')).toEqual({
+    expect(await cancelJob({ jobs, signal, clock }, 'u1', 'j1')).toEqual({
       ok: false,
       error: 'signal_failed',
     });
   });
 
+  it('re-sends the signal on retry when the job is already cancel_requested', async () => {
+    const { jobs, signal, clock } = await setup('running');
+    signal.failing = true;
+    expect(await cancelJob({ jobs, signal, clock }, 'u1', 'j1')).toEqual({
+      ok: false,
+      error: 'signal_failed',
+    });
+    expect((await jobs.get('j1'))?.status).toBe('cancel_requested');
+    signal.failing = false;
+    expect(await cancelJob({ jobs, signal, clock }, 'u1', 'j1')).toEqual({
+      ok: true,
+      status: 'cancel_requested',
+    });
+    expect(signal.cancels).toEqual(['j1']);
+  });
+
   it('re-reads and retries when the status changes between read and write', async () => {
-    const { jobs, signal } = await setup('queued');
+    const { jobs, signal, clock } = await setup('queued');
     const realGet = jobs.get.bind(jobs);
     let first = true;
     const racing = {
@@ -76,7 +93,7 @@ describe('cancelJob core', () => {
       },
       update: jobs.update.bind(jobs),
     };
-    const r = await cancelJob({ jobs: racing, signal }, 'u1', 'j1');
+    const r = await cancelJob({ jobs: racing, signal, clock }, 'u1', 'j1');
     expect(r).toEqual({ ok: true, status: 'cancel_requested' });
     expect(signal.cancels).toEqual(['j1']);
   });

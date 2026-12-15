@@ -29,7 +29,9 @@ describe("mapAuthError", () => {
   });
 
   it("keeps unknown trigger rejections generic", () => {
-    const m = mapAuthError(err("UserLambdaValidationException", "PreSignUp failed with error boom."));
+    const m = mapAuthError(
+      err("UserLambdaValidationException", "PreSignUp failed with error boom."),
+    );
     expect(m.kind).toBe("signup_denied");
     expect(m.reason).toBeUndefined();
   });

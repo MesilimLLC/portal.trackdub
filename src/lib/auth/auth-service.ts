@@ -34,13 +34,13 @@ export type Session = {
 export type AuthResult<T> =
   | { ok: true; status: number; data: T }
   | {
-    ok: false;
-    status: number;
-    code?: string;
-    message: string;
-    kind?: MappedAuthError["kind"];
-    reason?: MappedAuthError["reason"];
-  };
+      ok: false;
+      status: number;
+      code?: string;
+      message: string;
+      kind?: MappedAuthError["kind"];
+      reason?: MappedAuthError["reason"];
+    };
 
 // Apple is deferred until there is an Apple Developer Program membership.
 export type SocialProvider = "Google" | "Microsoft";
@@ -80,6 +80,25 @@ function groupsFromClaim(claim: unknown): string[] {
   return Array.isArray(claim) ? claim.filter((g): g is string => typeof g === "string") : [];
 }
 
+/** User-facing text for a sign-in that stopped at a legitimate challenge step. */
+function incompleteSignInMessage(step: string | undefined): string {
+  switch (step) {
+    case "CONFIRM_SIGN_UP":
+      return "Confirm your email address before signing in.";
+    case "NEW_PASSWORD_REQUIRED":
+    case "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED":
+      return "You must set a new password before signing in.";
+    case "CONFIRM_SIGN_IN_WITH_TOTP_CODE":
+    case "CONFIRM_SIGN_IN_WITH_SMS_CODE":
+    case "CONFIRM_SIGN_IN_WITH_EMAIL_CODE":
+      return "Additional verification is required to finish signing in.";
+    case "RESET_PASSWORD":
+      return "Reset your password to continue signing in.";
+    default:
+      return "Additional steps are required to finish signing in.";
+  }
+}
+
 export const authService = {
   /** Returns the current session, or `null` when unauthenticated. */
   async getSession(_signal?: AbortSignal): Promise<Session | null> {
@@ -87,7 +106,8 @@ export const authService = {
     try {
       ({ tokens } = await fetchAuthSession());
     } catch (error) {
-      if (isNetworkError(error)) throw new SessionTransientError("Network error while checking session");
+      if (isNetworkError(error))
+        throw new SessionTransientError("Network error while checking session");
       const name = (error as { name?: string } | null)?.name;
       // Expired/revoked refresh token or signed out: no session.
       if (name === "NotAuthorizedException" || name === "UserUnAuthenticatedException") return null;
@@ -98,7 +118,8 @@ export const authService = {
     try {
       userId = (await getCurrentUser()).userId;
     } catch (error) {
-      if (isNetworkError(error)) throw new SessionTransientError("Network error while checking session");
+      if (isNetworkError(error))
+        throw new SessionTransientError("Network error while checking session");
       return null;
     }
     const idPayload = tokens.idToken?.payload ?? {};
@@ -119,17 +140,23 @@ export const authService = {
 
   signIn(input: { email: string; password: string }) {
     return guarded(async () => {
+      const attempt = () => signIn({ username: input.email, password: input.password });
+      let res: Awaited<ReturnType<typeof signIn>>;
       try {
-        const res = await signIn({ username: input.email, password: input.password });
-        if (!res.isSignedIn) {
-          // Any unfinished step (unconfirmed, new password, MFA) is not a usable session.
-          const e = new Error("incomplete sign-in");
-          e.name = "NotAuthorizedException";
-          throw e;
-        }
+        res = await attempt();
       } catch (error) {
-        if ((error as { name?: string })?.name === "UserAlreadyAuthenticatedException") return {};
-        throw error;
+        if ((error as { name?: string })?.name !== "UserAlreadyAuthenticatedException") throw error;
+        // A session for a different account is already active. Sign it out so
+        // the requested account (not the stale one) is what ends up signed in.
+        await signOut().catch(() => undefined);
+        res = await attempt();
+      }
+      if (!res.isSignedIn) {
+        // A legitimate challenge (unconfirmed, new password, MFA) is not a
+        // credential failure; surface a step-specific message instead.
+        const e = new Error(incompleteSignInMessage(res.nextStep?.signInStep));
+        e.name = "IncompleteSignInException";
+        throw e;
       }
       return {};
     });

@@ -135,8 +135,12 @@ function describe(e: ReserveUploadError): string {
 export const handler = async (event: AppSyncEvent) => {
   const sub = event.identity?.sub;
   if (!sub) throw new Error('unauthorized');
+  // Cognito access tokens (forwarded by AppSync user-pool auth) do not carry
+  // `email_verified`; the pool only issues a session after confirmation and
+  // pre-sign-up rejects unverified federated identities. Treat an authenticated
+  // caller as verified when the claim is absent.
   const claim = event.identity?.claims?.email_verified;
-  const emailVerified = claim === true || claim === 'true';
+  const emailVerified = claim === undefined ? true : claim === true || claim === 'true';
 
   const policy = await loadPolicy(sub);
   const result = await reserveUpload(

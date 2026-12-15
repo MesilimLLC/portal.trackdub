@@ -37,4 +37,19 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    // The Amplify backend tree keeps its own single-quote style; don't enforce
+    // the portal's prettier profile on it. Must come after the prettier preset.
+    files: ["amplify/**/*.ts"],
+    rules: {
+      "prettier/prettier": "off",
+    },
+  },
+  {
+    // Test fakes intentionally stub SDK clients with `any`.
+    files: ["amplify/**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
 );

@@ -1,6 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { Stack } from 'aws-cdk-lib';
-import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { AnyPrincipal, Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Function as LambdaFunction, FunctionUrlAuthType } from 'aws-cdk-lib/aws-lambda';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
@@ -40,6 +40,58 @@ cfnUserPoolClient.preventUserExistenceErrors = 'ENABLED';
 
 // No guest access: every identity must be authenticated.
 cfnIdentityPool.allowUnauthenticatedIdentities = false;
+
+// ---- Storage hardening ----
+// The bucket is private; browsers reach it only through presigned PUT/GET, so it
+// needs CORS for the portal origins. Block public access, encrypt at rest, keep
+// versions, and reject non-TLS requests.
+{
+    const { cfnBucket } = backend.storage.resources.cfnResources;
+    const portalOrigins = (
+        process.env.PORTAL_ORIGINS ??
+        'http://localhost:3000,http://localhost:5173,https://portal.trackdub.com'
+    )
+        .split(',')
+        .map((origin) => origin.trim().replace(/\/$/, ''))
+        .filter(Boolean);
+
+    cfnBucket.publicAccessBlockConfiguration = {
+        blockPublicAcls: true,
+        blockPublicPolicy: true,
+        ignorePublicAcls: true,
+        restrictPublicBuckets: true,
+    };
+    cfnBucket.bucketEncryption = {
+        serverSideEncryptionConfiguration: [
+            { serverSideEncryptionByDefault: { sseAlgorithm: 'AES256' } },
+        ],
+    };
+    cfnBucket.versioningConfiguration = { status: 'Enabled' };
+    cfnBucket.corsConfiguration = {
+        corsRules: [
+            {
+                allowedMethods: ['GET', 'PUT', 'HEAD'],
+                allowedOrigins: portalOrigins,
+                allowedHeaders: ['*'],
+                exposedHeaders: ['ETag', 'x-amz-request-id', 'x-amz-id-2'],
+                maxAge: 3000,
+            },
+        ],
+    };
+
+    // Merge into the bucket's own policy (a bucket allows only one).
+    const bucket = backend.storage.resources.bucket;
+    bucket.addToResourcePolicy(
+        new PolicyStatement({
+            sid: 'DenyInsecureTransport',
+            effect: Effect.DENY,
+            principals: [new AnyPrincipal()],
+            actions: ['s3:*'],
+            resources: [bucket.bucketArn, bucket.arnForObjects('*')],
+            conditions: { Bool: { 'aws:SecureTransport': 'false' } },
+        }),
+    );
+}
 
 // ---- Trigger wiring (least privilege, no "*" resources) ----
 //

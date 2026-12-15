@@ -12,6 +12,8 @@
     "lint": "eslint .",
     "lint:changed": "eslint src/api/runtime.ts src/api/hooks/useJobs.ts src/api/hooks/useLanguages.ts src/features/dashboard/DashboardPage.tsx src/features/jobs/CreateJobPage.tsx src/features/jobs/FileDropZone.tsx src/features/jobs/JobDetailPage.tsx src/lib/auth/auth-service.ts src/lib/auth/ensure-session.ts src/lib/auth/use-auth.tsx src/layouts/AppLayout.tsx src/routes/index.tsx src/routes/_authenticated.tsx src/routes/login.tsx test",
     "typecheck": "tsc --noEmit",
+    "typecheck:amplify": "tsc -p amplify/tsconfig.json --noEmit",
+    "lint:amplify": "eslint amplify",
     "test": "vitest run",
     "format": "prettier --write ."
   },

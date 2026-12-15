@@ -37,6 +37,7 @@ export const createJobRequestSchema = z
     source: z.string().min(1),
     target: z.string().min(1),
     idempotencyKey: z.string().min(1),
+    projectName: z.string().trim().min(1).max(128).optional(),
   })
   .strict();
 

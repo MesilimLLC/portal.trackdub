@@ -140,6 +140,7 @@ export async function createJob(
       source: pair.source,
       target: pair.target,
       preset: pair.preset,
+      ...(req.projectName ? { projectName: req.projectName } : {}),
       status: 'queued',
       failedByTimeout: false,
       uploadKey: inputKey,

@@ -84,6 +84,7 @@ const schema = a.schema({
       source: a.string().required(),
       target: a.string().required(),
       preset: a.string().required(),
+      projectName: a.string(),
       status: a.ref('JobStatus').required(),
       failureReason: a.string(),
       failedByTimeout: a.boolean().required(),
@@ -202,6 +203,7 @@ const schema = a.schema({
       source: a.string().required(),
       target: a.string().required(),
       idempotencyKey: a.string().required(),
+      projectName: a.string(),
     })
     .returns(a.ref('Job'))
     .authorization((allow) => [allow.authenticated()])

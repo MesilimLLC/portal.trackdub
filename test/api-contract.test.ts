@@ -2,12 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   apiJson,
   capabilitiesSchema,
-  dubJobSchema,
   filenameFromDisposition,
   jobsListSchema,
   languagesSchema,
 } from "../src/api/runtime";
-import { cancelJob, mapJob } from "../src/api/hooks/useJobs";
+import { mapAmplifyJob, type JobRecord } from "../src/api/amplify-client";
 import { z } from "zod";
 import { adminApiJson, AccessDeniedError } from "../src/api/runtime";
 import { adminApi } from "../src/api/client";
@@ -52,6 +51,12 @@ describe("Legacy_API admin client", () => {
     await expect(adminApiJson("/api/dubs", schema)).rejects.toMatchObject({ code: "INVALID_PATH" });
   });
 
+  it("rejects admin-looking paths that normalize elsewhere", async () => {
+    await expect(adminApiJson("/api/users/../dubs", schema)).rejects.toMatchObject({
+      code: "INVALID_PATH",
+    });
+  });
+
   it("typed client adds Bearer and throws AccessDeniedError on 403", async () => {
     const fetchMock = vi
       .fn()
@@ -65,30 +70,43 @@ describe("Legacy_API admin client", () => {
   });
 });
 
-const validJob = {
+const amplifyJob: JobRecord = {
   id: "job-1",
+  ownerSub: "u1",
   projectName: "Sample",
-  sourceLanguage: "en",
-  targetLanguage: "fr",
-  status: "Queued",
-  progressPercent: 0,
-  currentStage: null,
-  errorMessage: null,
-  durationSeconds: null,
+  source: "en",
+  target: "fr",
+  preset: "poc-server-v1",
+  status: "succeeded",
+  failedByTimeout: false,
+  uploadKey: "uploads/u1/up1/input.mp4",
+  queuedAt: "2026-09-01T12:00:00.000Z",
+  startedAt: "2026-09-01T12:00:10.000Z",
+  finishedAt: "2026-09-01T12:00:40.000Z",
+  artifacts: [{ name: "output.mp4", key: "runs/job-1/output.mp4", sizeBytes: 10 }],
   createdAt: "2026-09-01T12:00:00.000Z",
-  completedAt: null,
+  updatedAt: "2026-09-01T12:00:40.000Z",
 };
 
 describe("portal API response contracts", () => {
-  it("accepts job and list response shape and maps it without changing status", () => {
-    const job = dubJobSchema.parse(validJob);
-    expect(mapJob(job)).toMatchObject({ id: "job-1", status: "Queued", progress: 0 });
-    expect(jobsListSchema.parse({ items: [validJob], totalCount: 1 }).items).toHaveLength(1);
+  it("maps Amplify job statuses to the portal vocabulary", () => {
+    expect(mapAmplifyJob({ ...amplifyJob, status: "queued" }).status).toBe("Queued");
+    expect(mapAmplifyJob({ ...amplifyJob, status: "running" }).status).toBe("Running");
+    expect(mapAmplifyJob({ ...amplifyJob, status: "cancel_requested" }).status).toBe("Running");
+    expect(mapAmplifyJob({ ...amplifyJob, status: "succeeded" }).status).toBe("Completed");
+    expect(mapAmplifyJob({ ...amplifyJob, status: "failed" }).status).toBe("Failed");
+    expect(mapAmplifyJob({ ...amplifyJob, status: "canceled" }).status).toBe("Cancelled");
   });
 
-  it("rejects unknown status and malformed required job fields", () => {
-    expect(dubJobSchema.safeParse({ ...validJob, status: "WaitingForever" }).success).toBe(false);
-    expect(dubJobSchema.safeParse({ ...validJob, createdAt: "yesterday" }).success).toBe(false);
+  it("derives duration and exposes artifacts", () => {
+    const job = mapAmplifyJob(amplifyJob);
+    expect(job.duration).toBe(30);
+    expect(job.completedAt).toBe(amplifyJob.finishedAt);
+    expect(job.artifacts).toEqual([{ name: "output.mp4", key: "runs/job-1/output.mp4" }]);
+  });
+
+  it("falls back to the upload id when projectName is missing", () => {
+    expect(mapAmplifyJob({ ...amplifyJob, projectName: undefined }).projectName).toBe("up1");
   });
 
   it("requires the documented language envelope", () => {
@@ -148,45 +166,6 @@ describe("portal API response contracts", () => {
       items: [],
       totalCount: 0,
     });
-  });
-
-  it("treats an empty cancel body as success and still surfaces cancel rejection", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response("", { status: 200 }))
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            error: { message: "Cannot cancel a job in status Completed", code: "BAD_REQUEST" },
-          }),
-          { status: 400 },
-        ),
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(cancelJob("job/1")).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      1,
-      expect.stringMatching(/\/api\/dubs\/job%2F1$/),
-      expect.objectContaining({ method: "DELETE", credentials: "include" }),
-    );
-
-    await expect(cancelJob("job-1")).rejects.toMatchObject({
-      status: 400,
-      message: "Cannot cancel a job in status Completed",
-      code: "BAD_REQUEST",
-    });
-  });
-
-  it("accepts a worker cancel payload without requiring the job schema", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ message: "Job cancelled", jobId: "job-1" }), { status: 200 }),
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(cancelJob("job-1")).resolves.toBeUndefined();
   });
 
   it("uses safe API-provided download filename", () => {

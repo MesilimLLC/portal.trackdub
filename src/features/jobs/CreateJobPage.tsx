@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 
 import { Button, Card, LoadingSpinner, ErrorState } from "@/components/portal";
 import { FileDropZone, type UploadResult } from "./FileDropZone";
 import { useLanguages } from "@/api/hooks/useLanguages";
 import { useUploadCapabilities, useIntakeCapabilities } from "@/api/hooks/useJobs";
-import { apiJson, dubJobSchema } from "@/api/runtime";
+import { getDataClient, unwrap } from "@/api/amplify-client";
 
 export function CreateJobPage() {
   const navigate = useNavigate();
@@ -16,11 +16,12 @@ export function CreateJobPage() {
   const [targetLanguage, setTargetLanguage] = useState("");
 
   // Upload state
-  const [inputMediaPath, setInputMediaPath] = useState<string | null>(null);
+  const [uploadId, setUploadId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
-  // Languages: real /api/languages endpoint with a static fallback baked in.
+  // Languages come from the authenticated Amplify LanguagePair catalog.
   const languagesQuery = useLanguages();
   const capabilitiesQuery = useUploadCapabilities();
   const intakeCapabilitiesQuery = useIntakeCapabilities();
@@ -38,7 +39,8 @@ export function CreateJobPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleUploadComplete = useCallback((result: UploadResult) => {
-    setInputMediaPath(result.inputMediaPath);
+    setUploadId(result.uploadId);
+    idempotencyKeyRef.current = null;
     setUploading(false);
     setUploadError(null);
   }, []);
@@ -46,20 +48,20 @@ export function CreateJobPage() {
   const handleUploadError = useCallback((error: string) => {
     setUploading(false);
     setUploadError(error);
-    setInputMediaPath(null);
+    setUploadId(null);
   }, []);
 
   const handleUploadStart = useCallback(() => {
     setUploading(true);
     setUploadError(null);
-    setInputMediaPath(null);
+    setUploadId(null);
   }, []);
 
   // Validation
   const projectNameValid = projectName.length >= 1 && projectName.length <= 128;
   const languagesDistinct =
     sourceLanguage !== "" && targetLanguage !== "" && sourceLanguage !== targetLanguage;
-  const formValid = projectNameValid && languagesDistinct && inputMediaPath !== null;
+  const formValid = projectNameValid && languagesDistinct && uploadId !== null;
 
   const isSubmitDisabled = !formValid || uploading || submitting || !intakeReady;
 
@@ -80,32 +82,31 @@ export function CreateJobPage() {
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (isSubmitDisabled) return;
+      if (isSubmitDisabled || !uploadId) return;
 
       setSubmitting(true);
       setSubmitError(null);
 
       try {
-        const data = await apiJson("/api/dubs/", dubJobSchema, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            projectName,
-            sourceLanguage,
-            targetLanguage,
-            inputMediaPath,
-          }),
+        idempotencyKeyRef.current ??= crypto.randomUUID();
+        const result = await getDataClient().mutations.createJob({
+          uploadId,
+          source: sourceLanguage,
+          target: targetLanguage,
+          idempotencyKey: idempotencyKeyRef.current,
+          projectName: projectName.trim(),
         });
-        navigate(`/jobs/${data.id}`);
+        const job = unwrap(result, "Could not create the job.");
+        if (!job) throw new Error("Could not create the job.");
+        idempotencyKeyRef.current = null;
+        navigate(`/jobs/${job.id}`);
       } catch (err) {
         setSubmitError(err instanceof Error ? err.message : "An unexpected error occurred.");
       } finally {
         setSubmitting(false);
       }
     },
-    [isSubmitDisabled, projectName, sourceLanguage, targetLanguage, inputMediaPath, navigate],
+    [isSubmitDisabled, uploadId, projectName, sourceLanguage, targetLanguage, navigate],
   );
 
   if (languagesLoading) {
@@ -257,7 +258,7 @@ export function CreateJobPage() {
         )}
 
         {/* Upload Error (inline at form level) */}
-        {uploadError && !inputMediaPath && (
+        {uploadError && !uploadId && (
           <div role="alert" className="rounded-md bg-yellow-50 p-4">
             <p className="text-sm text-yellow-800">File upload issue: {uploadError}</p>
           </div>

@@ -1,23 +1,15 @@
 import { useCallback, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/portal";
-import { apiUpload } from "@/api/runtime";
+import { uploadMedia } from "@/api/amplify-upload";
 
-const ALLOWED_EXTENSIONS = new Set([
-  ".mp4",
-  ".mkv",
-  ".mov",
-  ".avi",
-  ".webm",
-  ".mp3",
-  ".wav",
-  ".flac",
-  ".ogg",
-]);
+// reserveUpload only accepts video/mp4 on the backend.
+const ALLOWED_EXTENSIONS = new Set([".mp4"]);
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // Must match api.trackdub Worker limit.
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // Portal-side cap; backend allows up to 1 GiB.
 
 export interface UploadResult {
-  inputMediaPath: string;
+  uploadId: string;
+  uploadKey: string;
   fileName: string;
   fileSize: number;
 }
@@ -85,12 +77,13 @@ export function FileDropZone({
       onUploadStart?.();
 
       try {
-        const response = await apiUpload(file, setProgress, (xhr) => {
+        const response = await uploadMedia(file, setProgress, (xhr) => {
           xhrRef.current = xhr;
         });
         setUploaded(true);
         onUploadComplete({
-          inputMediaPath: response.filePath,
+          uploadId: response.uploadId,
+          uploadKey: response.uploadKey,
           fileName: response.fileName,
           fileSize: response.fileSize,
         });
@@ -218,9 +211,7 @@ export function FileDropZone({
               Drag and drop a media file here, or{" "}
               <span className="font-medium text-indigo-600">browse</span>
             </p>
-            <p className="mt-1 text-xs text-gray-500">
-              Supported: MP4, MKV, MOV, AVI, WebM, MP3, WAV, FLAC, OGG (max 100 MB)
-            </p>
+            <p className="mt-1 text-xs text-gray-500">Supported: MP4 (max 100 MB)</p>
           </>
         )}
 

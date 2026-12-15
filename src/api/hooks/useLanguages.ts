@@ -1,35 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiJson, languagesSchema } from "@/api/runtime";
+import {
+  getDataClient,
+  mapLanguagePairs,
+  unwrap,
+  type Language,
+  type LanguagePairRecord,
+} from "@/api/amplify-client";
 
-/**
- * Languages hook — wires the CreateJobPage's source/target dropdowns to
- * GET `/api/languages` on api.trackdub.com. The endpoint is not in the
- * OpenAPI schema yet, so we use a small fetch here with the same
- * cookie/credentials rules as `api/client.ts`.
- *
- * Contract with the Worker (subject to backend confirmation):
- *   GET /api/languages -> 200 { items: [{ code, name }] }
- * Any other envelope is normalized in `parseLanguages`.
- */
-
-export interface Language {
-  code: string;
-  name: string;
-}
-
-async function fetchLanguages(signal?: AbortSignal): Promise<Language[]> {
-  return (await apiJson("/api/languages", languagesSchema, { signal })).items;
-}
+export type { Language };
 
 export const languageKeys = {
   all: ["languages"] as const,
 };
 
-/** Fetch languages from `/api/languages`, falling back to a static BCP-47 list. */
+/** Languages are derived from the authenticated LanguagePair catalog. */
 export function useLanguages() {
   return useQuery({
     queryKey: languageKeys.all,
-    queryFn: ({ signal }) => fetchLanguages(signal),
+    queryFn: async (): Promise<Language[]> => {
+      const result = await getDataClient().models.LanguagePair.list({ limit: 1000 });
+      const records = unwrap<LanguagePairRecord[]>(result, "Failed to load languages.");
+      return mapLanguagePairs(records);
+    },
     staleTime: 60 * 60 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
     retry: 1,

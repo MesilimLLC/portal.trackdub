@@ -80,6 +80,7 @@ function rowToItem(j: JobRow): Item {
     __typename: { S: 'Job' },
   };
   if (j.failureReason !== undefined) item.failureReason = { S: j.failureReason };
+  if (j.projectName !== undefined) item.projectName = { S: j.projectName };
   if (j.enqueuedAt) item.enqueuedAt = { S: iso(j.enqueuedAt) };
   if (j.startedAt) item.startedAt = { S: iso(j.startedAt) };
   if (j.finishedAt) item.finishedAt = { S: iso(j.finishedAt) };
@@ -108,6 +109,7 @@ function itemToRow(i: Item): JobRow {
     updatedAt: optDate(i.updatedAt) ?? new Date(i.createdAt!.S!),
   };
   if (i.failureReason?.S !== undefined) row.failureReason = i.failureReason.S;
+  if (i.projectName?.S !== undefined) row.projectName = i.projectName.S;
   const enq = optDate(i.enqueuedAt);
   if (enq) row.enqueuedAt = enq;
   const st = optDate(i.startedAt);
@@ -359,6 +361,7 @@ function toGraphQlJob(j: JobRow) {
     source: j.source,
     target: j.target,
     preset: j.preset,
+    projectName: j.projectName ?? null,
     status: j.status,
     failureReason: j.failureReason ?? null,
     failedByTimeout: j.failedByTimeout,

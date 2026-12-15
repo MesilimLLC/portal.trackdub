@@ -1,27 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 import {
-  apiJson,
-  capabilitiesSchema,
-  dubJobSchema,
-  jobsListSchema,
-  jobStatusSchema,
-} from "@/api/runtime";
+  getDataClient,
+  mapAmplifyJob,
+  unwrap,
+  type Job,
+  type JobRecord,
+  type JobStatus,
+} from "@/api/amplify-client";
 
-export type JobStatus = z.infer<typeof jobStatusSchema>;
-export interface Job {
-  id: string;
-  projectName: string;
-  status: JobStatus;
-  sourceLanguage: string;
-  targetLanguage: string;
-  createdAt: string;
-  completedAt: string | null;
-  duration: number | null;
-  progress: number | null;
-  pipelineStage: string | null;
-  errorMessage: string | null;
-}
+export type { Job, JobStatus };
+
 export interface JobsListResponse {
   items: Job[];
   totalCount: number;
@@ -34,21 +22,25 @@ export interface JobsListParams {
   status?: string;
 }
 
-type DubJobDto = z.infer<typeof dubJobSchema>;
-export function mapJob(dto: DubJobDto): Job {
-  return {
-    id: dto.id,
-    projectName: dto.projectName,
-    status: dto.status,
-    sourceLanguage: dto.sourceLanguage,
-    targetLanguage: dto.targetLanguage,
-    createdAt: dto.createdAt,
-    completedAt: dto.completedAt,
-    duration: dto.durationSeconds,
-    progress: dto.progressPercent,
-    pipelineStage: dto.currentStage,
-    errorMessage: dto.errorMessage,
-  };
+/** Owner-scoped by the model's `ownerDefinedIn` authorization. */
+async function listJobs(): Promise<Job[]> {
+  const result = await getDataClient().models.Job.list({ limit: 500 });
+  const records = unwrap<JobRecord[]>(result, "Failed to load jobs.");
+  return records
+    .map(mapAmplifyJob)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+async function fetchJob(id: string): Promise<Job> {
+  const result = await getDataClient().models.Job.get({ id });
+  const record = unwrap<JobRecord | null>(result, "Failed to load job.");
+  if (!record) throw new Error("Job not found.");
+  return mapAmplifyJob(record);
+}
+
+export async function cancelJob(id: string): Promise<void> {
+  const result = await getDataClient().mutations.cancelJob({ jobId: id });
+  unwrap<string | null>(result, "Failed to cancel job.");
 }
 
 export const jobKeys = {
@@ -66,25 +58,35 @@ export function isTerminalStatus(status: JobStatus): boolean {
   return terminal.has(status);
 }
 
-async function fetchList(params: JobsListParams = {}): Promise<JobsListResponse> {
-  const query =
-    params.status && params.status !== "All" ? `?status=${encodeURIComponent(params.status)}` : "";
-  const response = await apiJson(`/api/dubs${query}`, jobsListSchema);
-  return { items: response.items.map(mapJob), totalCount: response.totalCount };
-}
+type CapabilitiesResponse = {
+  status?: string;
+  capabilities: {
+    jobIntake: boolean;
+    upload: boolean;
+    jobProcessing: boolean;
+    outputDownload: boolean;
+  };
+};
 
-async function fetchJob(id: string): Promise<Job> {
-  return mapJob(await apiJson(`/api/dubs/${encodeURIComponent(id)}`, dubJobSchema));
-}
-
-export async function cancelJob(id: string): Promise<void> {
-  await apiJson(`/api/dubs/${encodeURIComponent(id)}`, z.unknown(), { method: "DELETE" });
+/**
+ * The new backend has no separate worker-liveness endpoint yet. Treat a
+ * readable AppConfig (authenticated read) as "backend reachable" and keep the
+ * four capability flags on, so the portal no longer depends on the Worker
+ * cookie session for this check.
+ */
+async function fetchCapabilities(): Promise<CapabilitiesResponse> {
+  const result = await getDataClient().models.AppConfig.get({ id: "global" });
+  unwrap(result, "Could not read app configuration.");
+  return {
+    status: "ready",
+    capabilities: { jobIntake: true, upload: true, jobProcessing: true, outputDownload: true },
+  };
 }
 
 export function useCapabilities() {
   return useQuery({
     queryKey: jobKeys.capabilities,
-    queryFn: () => apiJson("/api/health", capabilitiesSchema),
+    queryFn: fetchCapabilities,
     staleTime: 30_000,
     retry: 1,
   });
@@ -92,8 +94,8 @@ export function useCapabilities() {
 
 export function useUploadCapabilities() {
   return useQuery({
-    queryKey: ["capabilities", "upload"],
-    queryFn: () => apiJson("/api/health", capabilitiesSchema),
+    queryKey: jobKeys.uploadCapabilities,
+    queryFn: fetchCapabilities,
     staleTime: 30_000,
     retry: 1,
   });
@@ -102,7 +104,7 @@ export function useUploadCapabilities() {
 export function useIntakeCapabilities() {
   return useQuery({
     queryKey: ["capabilities", "intake"],
-    queryFn: () => apiJson("/api/health", capabilitiesSchema),
+    queryFn: fetchCapabilities,
     staleTime: 30_000,
     retry: 1,
   });
@@ -112,8 +114,9 @@ export function useActiveJobs() {
   return useQuery({
     queryKey: jobKeys.active(),
     queryFn: async (): Promise<ActiveJobsResponse> => {
-      const { items } = await fetchList({ status: "Running" });
-      return { activeCount: items.length, recentJobs: items.slice(0, 5) };
+      const jobs = await listJobs();
+      const active = jobs.filter((job) => !isTerminalStatus(job.status));
+      return { activeCount: active.length, recentJobs: active.slice(0, 5) };
     },
     refetchInterval: () => (typeof document !== "undefined" && document.hidden ? false : 10_000),
   });
@@ -122,14 +125,21 @@ export function useActiveJobs() {
 export function useRecentJobs() {
   return useQuery({
     queryKey: jobKeys.recent(),
-    queryFn: async () => (await fetchList()).items.slice(0, 5),
+    queryFn: async () => (await listJobs()).slice(0, 5),
     refetchInterval: () => (typeof document !== "undefined" && document.hidden ? false : 10_000),
   });
 }
 
 export function useJobsList(params: JobsListParams = {}) {
   const resolved = { status: params.status };
-  return useQuery({ queryKey: jobKeys.list(resolved), queryFn: () => fetchList(resolved) });
+  return useQuery({
+    queryKey: jobKeys.list(resolved),
+    queryFn: async (): Promise<JobsListResponse> => {
+      const jobs = await listJobs();
+      const items = resolved.status ? jobs.filter((job) => job.status === resolved.status) : jobs;
+      return { items, totalCount: items.length };
+    },
+  });
 }
 
 export function useJobDetail(id: string) {

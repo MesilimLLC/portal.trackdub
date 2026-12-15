@@ -8,6 +8,8 @@ export type JobRow = {
   source: string;
   target: string;
   preset: string;
+  /** User-supplied label; absent on jobs created before it was tracked. */
+  projectName?: string;
   status: JobStatus;
   failedByTimeout: boolean;
   failureReason?: string;

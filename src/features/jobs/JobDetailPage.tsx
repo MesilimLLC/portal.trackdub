@@ -3,9 +3,7 @@ import { useParams, useNavigate } from "@/lib/router-compat";
 import { useJobDetail, useCancelJob, isTerminalStatus, type JobStatus } from "@/api/hooks/useJobs";
 import { Button, Card, ErrorState, LoadingSpinner } from "@/components/portal";
 import { JobStatusBadge } from "./JobStatusBadge";
-import { API_BASE_URL } from "@/lib/config";
-import { filenameFromDisposition } from "@/api/runtime";
-import { notifyUnauthorized } from "@/lib/auth/ensure-session";
+import { getDataClient, unwrap } from "@/api/amplify-client";
 
 function formatTimestamp(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -57,29 +55,25 @@ export function JobDetailPage() {
     setIsDownloading(true);
 
     try {
-      // Raw fetch for binary download — openapi-fetch defaults to JSON parsing.
-      // Auth is carried by the host-only session cookie via `credentials: "include"`.
-      const response = await fetch(
-        `${API_BASE_URL}/api/dubs/${encodeURIComponent(jobId)}/download`,
-        { credentials: "include" },
-      );
+      const artifact = job?.artifacts?.[0];
+      if (!artifact) throw new Error("No downloadable output is available yet.");
 
-      if (!response.ok) {
-        const error = (await response.json().catch(() => null)) as {
-          error?: { message?: string };
-        } | null;
-        if (response.status === 401 || response.status === 403) notifyUnauthorized();
-        throw new Error(error?.error?.message ?? `Download failed (${response.status})`);
-      }
+      // Short-lived presigned GET; no cookies or bearer token involved.
+      const result = await getDataClient().queries.getArtifactUrl({
+        jobId,
+        name: artifact.name,
+      });
+      const downloadUrl = unwrap(result, "Could not create a download link.");
+      if (!downloadUrl) throw new Error("Could not create a download link.");
+
+      const response = await fetch(downloadUrl);
+      if (!response.ok) throw new Error(`Download failed (${response.status})`);
 
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filenameFromDisposition(
-        response.headers.get("content-disposition"),
-        `${job?.projectName ?? "output"}.bin`,
-      );
+      a.download = artifact.name || `${job?.projectName ?? "output"}.mp4`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -152,7 +152,7 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
     - Apply `deadline_exceeded` and set `failedByTimeout`; re-send or fail `queued` jobs with no `enqueuedAt` after two minutes; log transitions with job ID, hashed owner ID and timestamp
     - _Requirements: 5.6, 7.7, 15.1, 15.2_
 
-- [-] 7. Checkpoint - backend job flow
+- [ ] 7. Checkpoint - backend job flow
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Migrate Portal authentication
@@ -165,27 +165,27 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
   - [x] 8.3 Update route guards
     - Redirect unauthenticated visitors from `_authenticated`; hide admin navigation and routes for non-admins
     - _Requirements: 2.16, 3.6_
-  - [~] 8.4 Write example tests for the auth UI
+  - [ ] 8.4 Write example tests for the auth UI
     - Redirect, sign-out, generic error message, admin hiding
     - _Requirements: 2.12, 2.15, 2.16, 3.6_
 
 - [ ] 9. Build the job screens
-  - [~] 9.1 Implement job data hooks
+  - [ ] 9.1 Implement job data hooks
     - TanStack Query hooks over the Amplify Data client; `observeQuery` subscriptions for list and detail; newest-first ordering
     - _Requirements: 7.1, 7.2, 7.4_
-  - [~] 9.2 Implement the upload component
+  - [ ] 9.2 Implement the upload component
     - `FileDropZone` validates with `validateUpload`, calls `reserveUpload`, uploads with XHR (progress, abort), keeps the draft in `uploading` on failure with retry and discard
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
-  - [~] 9.3 Implement `CreateJobPage` on the Language_Catalog
+  - [ ] 9.3 Implement `CreateJobPage` on the Language_Catalog
     - Source and target selectors from the catalog with locale display names and BCP-47 codes, experimental label (submission still allowed), error state with retry that disables submit, idempotency key per submit
     - _Requirements: 5.1, 6.3, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
-  - [~] 9.4 Implement job list, detail, cancel and download
+  - [ ] 9.4 Implement job list, detail, cancel and download
     - Status, languages and timestamps; failure reason; cancel action; artifact list with signed-URL download and refresh on expiry; no download actions unless `succeeded`
     - _Requirements: 7.2, 7.5, 8.1, 8.2, 9.1, 9.4, 9.5, 9.6, 14.1, 14.3_
-  - [~] 9.5 Remove Better Auth and the legacy job flow from the customer path
+  - [ ] 9.5 Remove Better Auth and the legacy job flow from the customer path
     - Delete Better Auth client and cookie-session code and `/api/jobs` usage outside admin
     - _Requirements: 14.5_
-  - [~] 9.6 Write UI example and accessibility tests
+  - [ ] 9.6 Write UI example and accessibility tests
     - Loading and error states, experimental label, WCAG 2.1 AA checks (axe) on sign-in, new-job and job-detail
     - _Requirements: 14.3, 14.4, 6.5, 6.7_
 
@@ -193,10 +193,10 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
   - [x] 10.1 Update the Legacy_API client
     - Send the Cognito access token as a Bearer token; map 401/403 to an access-denied message without server detail
     - _Requirements: 10.2, 10.3, 10.4_
-  - [~] 10.2 Move admin screens under `_authenticated/admin`
+  - [ ] 10.2 Move admin screens under `_authenticated/admin`
     - Users, licenses and keys screens, shown only to `admin` group members; no change to license activation
     - _Requirements: 10.1, 10.2, 10.5_
-  - [~] 10.3 Implement invitations and sign-up settings
+  - [ ] 10.3 Implement invitations and sign-up settings
     - Functions `createInvitation`, `revokeInvitation`, `setSignupMode` (admin group only, audited, SES email); admin screens to create, list and revoke invitations and to change Signup_Mode with a confirmation
     - _Requirements: 2.7, 12.1, 12.2, 12.4, 12.7_
   - [x] 10.4 Add Cognito JWT verification to `api.trackdub`
@@ -213,7 +213,7 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
   - [x] 11.3 Implement the `stripe-webhook` function
     - Function URL; verify the signature first; dedupe by event ID through `StripeEvent`; update `Entitlement` through `reduceEntitlement`
     - _Requirements: 13.6, 13.7, 13.8, 13.9_
-  - [~] 11.4 Add billing UI behind the flag
+  - [ ] 11.4 Add billing UI behind the flag
     - Plan picker and manage-billing link rendered only when billing is enabled; entitlement-required error shows the plan name
     - _Requirements: 13.2, 13.4, 13.5_
   - [x] 11.5 Record usage and wire admission to entitlement
@@ -221,17 +221,17 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
     - _Requirements: 13.1, 13.2, 13.10, 13.13_
 
 - [ ] 12. Hosting, delivery and operations
-  - [~] 12.1 Add Amplify Hosting configuration
+  - [ ] 12.1 Add Amplify Hosting configuration
     - `amplify.yml` with `pipeline-deploy`, `bun run build`, `baseDirectory: dist/client`, SPA rewrite; staging, production and per-PR preview environments, each with its own isolated backend removed when the PR closes
     - _Requirements: 11.1, 11.2, 11.3, 11.5, 11.7_
-  - [~] 12.2 Add CI smoke checks
+  - [ ] 12.2 Add CI smoke checks
     - `ampx` synth, no `Resource: "*"` on application policies, guest access disabled, no secrets in source, `amplify_outputs.json` ignored, `bun run typecheck` and `bun run build`
     - _Requirements: 1.2, 1.4, 1.5, 3.5, 11.6, 14.5_
-  - [~] 12.3 Add alarms
+  - [ ] 12.3 Add alarms
     - CloudWatch alarms on queue depth and job failure count with configured thresholds
     - _Requirements: 15.7_
 
-- [~] 13. Final checkpoint
+- [ ] 13. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

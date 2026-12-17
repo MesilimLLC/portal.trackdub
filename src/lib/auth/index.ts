@@ -1,4 +1,3 @@
-export { authClient } from "./auth-client";
 export {
   authService,
   ADMIN_GROUP,

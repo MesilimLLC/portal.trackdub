@@ -42,23 +42,21 @@ export function JobDetailPage() {
   const { data: job, isLoading, isError, refetch } = useJobDetail(jobId ?? "");
   const cancelMutation = useCancelJob();
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
 
   const handleCancel = () => {
     if (!jobId) return;
     cancelMutation.mutate(jobId);
   };
 
-  const handleDownload = async () => {
+  const handleDownload = async (artifact: { name: string }) => {
     if (!jobId) return;
     setDownloadError(null);
-    setIsDownloading(true);
+    setIsDownloading(artifact.name);
 
     try {
-      const artifact = job?.artifacts?.[0];
-      if (!artifact) throw new Error("No downloadable output is available yet.");
-
-      // Short-lived presigned GET; no cookies or bearer token involved.
+      // A fresh short-lived presigned GET on every click, so an expired link is
+      // replaced by simply downloading again.
       const result = await getDataClient().queries.getArtifactUrl({
         jobId,
         name: artifact.name,
@@ -81,7 +79,7 @@ export function JobDetailPage() {
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : "Failed to download file");
     } finally {
-      setIsDownloading(false);
+      setIsDownloading(null);
     }
   };
 
@@ -128,17 +126,6 @@ export function JobDetailPage() {
               disabled={cancelMutation.isPending}
             >
               Cancel Job
-            </Button>
-          )}
-          {canDownload(job.status) && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleDownload}
-              loading={isDownloading}
-              disabled={isDownloading}
-            >
-              Download Output
             </Button>
           )}
         </div>
@@ -254,9 +241,34 @@ export function JobDetailPage() {
         )}
       </Card>
 
-      {/* Polling indicator */}
+      {/* Artifacts: shown only for completed jobs, even when the list is empty. */}
+      {canDownload(job.status) && (
+        <Card title="Output files">
+          {job.artifacts.length === 0 ? (
+            <p className="text-sm text-gray-600">No output files are listed for this job.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {job.artifacts.map((artifact) => (
+                <li key={artifact.key} className="flex items-center justify-between py-2">
+                  <span className="text-sm text-gray-900">{artifact.name}</span>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleDownload(artifact)}
+                    loading={isDownloading === artifact.name}
+                    disabled={isDownloading !== null}
+                  >
+                    Download
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
       {!isTerminalStatus(job.status) && (
-        <p className="text-xs text-gray-400">Auto-refreshing every 5 seconds…</p>
+        <p className="text-xs text-gray-400">Status updates appear here automatically.</p>
       )}
     </div>
   );

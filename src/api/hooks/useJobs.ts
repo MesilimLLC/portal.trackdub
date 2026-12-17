@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getDataClient,
@@ -41,6 +42,39 @@ async function fetchJob(id: string): Promise<Job> {
 export async function cancelJob(id: string): Promise<void> {
   const result = await getDataClient().mutations.cancelJob({ jobId: id });
   unwrap<string | null>(result, "Failed to cancel job.");
+}
+
+/**
+ * Subscribes to the owner's Job changes (AppSync subscriptions through
+ * `observeQuery`) and refreshes the cached job queries on each change. The
+ * queries keep a slow poll as a fallback if the subscription drops.
+ */
+export function useJobLiveUpdates(): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    let first = true;
+    let subscription: { unsubscribe(): void } | undefined;
+    try {
+      subscription = getDataClient()
+        .models.Job.observeQuery()
+        .subscribe({
+          next: () => {
+            // The first snapshot is the initial sync the queries already loaded.
+            if (first) {
+              first = false;
+              return;
+            }
+            void queryClient.invalidateQueries({ queryKey: jobKeys.all });
+          },
+          error: () => {
+            // Fall back to the polling intervals on the queries.
+          },
+        });
+    } catch {
+      // No subscription available (for example, signed out); polling still works.
+    }
+    return () => subscription?.unsubscribe();
+  }, [queryClient]);
 }
 
 export const jobKeys = {
@@ -110,6 +144,9 @@ export function useIntakeCapabilities() {
   });
 }
 
+// Live updates arrive through useJobLiveUpdates; polling is only a fallback.
+const FALLBACK_POLL_MS = 30_000;
+
 export function useActiveJobs() {
   return useQuery({
     queryKey: jobKeys.active(),
@@ -118,7 +155,8 @@ export function useActiveJobs() {
       const active = jobs.filter((job) => !isTerminalStatus(job.status));
       return { activeCount: active.length, recentJobs: active.slice(0, 5) };
     },
-    refetchInterval: () => (typeof document !== "undefined" && document.hidden ? false : 10_000),
+    refetchInterval: () =>
+      typeof document !== "undefined" && document.hidden ? false : FALLBACK_POLL_MS,
   });
 }
 
@@ -126,7 +164,8 @@ export function useRecentJobs() {
   return useQuery({
     queryKey: jobKeys.recent(),
     queryFn: async () => (await listJobs()).slice(0, 5),
-    refetchInterval: () => (typeof document !== "undefined" && document.hidden ? false : 10_000),
+    refetchInterval: () =>
+      typeof document !== "undefined" && document.hidden ? false : FALLBACK_POLL_MS,
   });
 }
 
@@ -150,7 +189,7 @@ export function useJobDetail(id: string) {
     refetchInterval: (query) => {
       const job = query.state.data;
       if (job && isTerminalStatus(job.status)) return false;
-      return typeof document !== "undefined" && document.hidden ? false : 5_000;
+      return typeof document !== "undefined" && document.hidden ? false : FALLBACK_POLL_MS;
     },
   });
 }

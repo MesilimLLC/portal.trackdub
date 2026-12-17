@@ -96,6 +96,13 @@ export interface DataClient {
     Job: {
       list(options?: Record<string, unknown>): Promise<DataResult<JobRecord[]>>;
       get(options: { id: string }): Promise<DataResult<JobRecord | null>>;
+      /** Owner-scoped live query; emits a snapshot on every create/update/delete. */
+      observeQuery(options?: Record<string, unknown>): {
+        subscribe(observer: {
+          next: (snapshot: { items: JobRecord[]; isSynced: boolean }) => void;
+          error?: (error: unknown) => void;
+        }): { unsubscribe(): void };
+      };
     };
     LanguagePair: {
       list(options?: Record<string, unknown>): Promise<DataResult<LanguagePairRecord[]>>;

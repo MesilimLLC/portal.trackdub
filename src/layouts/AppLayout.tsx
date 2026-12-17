@@ -2,6 +2,7 @@ import { Outlet, useNavigate } from "@/lib/router-compat";
 import { useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
+import { useJobLiveUpdates } from "@/api/hooks/useJobs";
 import { authService, invalidateSession, useAuth } from "@/lib/auth";
 
 export function AppLayout() {
@@ -9,6 +10,7 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const navigate = useNavigate();
+  useJobLiveUpdates();
 
   async function signOut() {
     await queryClient.cancelQueries();

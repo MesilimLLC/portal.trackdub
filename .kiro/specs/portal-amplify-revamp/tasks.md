@@ -170,19 +170,19 @@ Optional tasks (`*`) are tests. Each property test runs at least 100 iterations 
     - _Requirements: 2.12, 2.15, 2.16, 3.6_
 
 - [ ] 9. Build the job screens
-  - [ ] 9.1 Implement job data hooks
+  - [x] 9.1 Implement job data hooks
     - TanStack Query hooks over the Amplify Data client; `observeQuery` subscriptions for list and detail; newest-first ordering
     - _Requirements: 7.1, 7.2, 7.4_
-  - [ ] 9.2 Implement the upload component
+  - [x] 9.2 Implement the upload component
     - `FileDropZone` validates with `validateUpload`, calls `reserveUpload`, uploads with XHR (progress, abort), keeps the draft in `uploading` on failure with retry and discard
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
-  - [ ] 9.3 Implement `CreateJobPage` on the Language_Catalog
+  - [x] 9.3 Implement `CreateJobPage` on the Language_Catalog
     - Source and target selectors from the catalog with locale display names and BCP-47 codes, experimental label (submission still allowed), error state with retry that disables submit, idempotency key per submit
     - _Requirements: 5.1, 6.3, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
-  - [ ] 9.4 Implement job list, detail, cancel and download
+  - [x] 9.4 Implement job list, detail, cancel and download
     - Status, languages and timestamps; failure reason; cancel action; artifact list with signed-URL download and refresh on expiry; no download actions unless `succeeded`
     - _Requirements: 7.2, 7.5, 8.1, 8.2, 9.1, 9.4, 9.5, 9.6, 14.1, 14.3_
-  - [ ] 9.5 Remove Better Auth and the legacy job flow from the customer path
+  - [x] 9.5 Remove Better Auth and the legacy job flow from the customer path
     - Delete Better Auth client and cookie-session code and `/api/jobs` usage outside admin
     - _Requirements: 14.5_
   - [ ] 9.6 Write UI example and accessibility tests

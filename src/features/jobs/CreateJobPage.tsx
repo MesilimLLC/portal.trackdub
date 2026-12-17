@@ -3,7 +3,8 @@ import { useNavigate } from "@/lib/router-compat";
 
 import { Button, Card, LoadingSpinner, ErrorState } from "@/components/portal";
 import { FileDropZone, type UploadResult } from "./FileDropZone";
-import { useLanguages } from "@/api/hooks/useLanguages";
+import { languageDisplayName, useLanguagePairs } from "@/api/hooks/useLanguages";
+import { resolvePreset, sourcesOf, targetsFor } from "@/lib/shared-rules";
 import { useUploadCapabilities, useIntakeCapabilities } from "@/api/hooks/useJobs";
 import { getDataClient, unwrap } from "@/api/amplify-client";
 
@@ -22,12 +23,22 @@ export function CreateJobPage() {
   const idempotencyKeyRef = useRef<string | null>(null);
 
   // Languages come from the authenticated Amplify LanguagePair catalog.
-  const languagesQuery = useLanguages();
+  const languagesQuery = useLanguagePairs();
   const capabilitiesQuery = useUploadCapabilities();
   const intakeCapabilitiesQuery = useIntakeCapabilities();
   const intakeReady = intakeCapabilitiesQuery.data?.capabilities?.jobIntake !== false;
   const uploadReady = capabilitiesQuery.data?.capabilities?.jobIntake !== false;
-  const languages = languagesQuery.data ?? [];
+  const pairs = useMemo(() => languagesQuery.data ?? [], [languagesQuery.data]);
+  const sourceCodes = useMemo(() => sourcesOf(pairs), [pairs]);
+  const targetCodes = useMemo(
+    () => (sourceLanguage ? targetsFor(pairs, sourceLanguage) : []),
+    [pairs, sourceLanguage],
+  );
+  const selectedPair =
+    sourceLanguage && targetLanguage
+      ? resolvePreset(pairs, sourceLanguage, targetLanguage)
+      : undefined;
+  const isExperimental = selectedPair?.readiness === "experimental";
   const languagesLoading = languagesQuery.isLoading;
   const languagesError =
     languagesQuery.isError && !languagesQuery.data
@@ -51,6 +62,13 @@ export function CreateJobPage() {
     setUploadId(null);
   }, []);
 
+  const handleUploadDiscard = useCallback(() => {
+    setUploading(false);
+    setUploadError(null);
+    setUploadId(null);
+    idempotencyKeyRef.current = null;
+  }, []);
+
   const handleUploadStart = useCallback(() => {
     setUploading(true);
     setUploadError(null);
@@ -59,8 +77,12 @@ export function CreateJobPage() {
 
   // Validation
   const projectNameValid = projectName.length >= 1 && projectName.length <= 128;
+  // A pair is valid only when the catalog lists it (experimental pairs may be submitted).
   const languagesDistinct =
-    sourceLanguage !== "" && targetLanguage !== "" && sourceLanguage !== targetLanguage;
+    sourceLanguage !== "" &&
+    targetLanguage !== "" &&
+    sourceLanguage !== targetLanguage &&
+    selectedPair !== undefined;
   const formValid = projectNameValid && languagesDistinct && uploadId !== null;
 
   const isSubmitDisabled = !formValid || uploading || submitting || !intakeReady;
@@ -114,7 +136,8 @@ export function CreateJobPage() {
   }
 
   if (languagesError) {
-    return <ErrorState message={languagesError} onRetry={() => window.location.reload()} />;
+    // Submission stays unavailable until the catalog loads again.
+    return <ErrorState message={languagesError} onRetry={() => void languagesQuery.refetch()} />;
   }
 
   return (
@@ -159,6 +182,7 @@ export function CreateJobPage() {
             onUploadComplete={handleUploadComplete}
             onUploadError={handleUploadError}
             onUploadStart={handleUploadStart}
+            onUploadDiscard={handleUploadDiscard}
             disabled={submitting || !uploadReady}
           />
         </Card>
@@ -205,14 +229,19 @@ export function CreateJobPage() {
               <select
                 id="sourceLanguage"
                 value={sourceLanguage}
-                onChange={(e) => setSourceLanguage(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSourceLanguage(next);
+                  // Drop a target that the new source does not offer.
+                  if (!targetsFor(pairs, next).includes(targetLanguage)) setTargetLanguage("");
+                }}
                 required
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">Select source language</option>
-                {languages.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.name}
+                {sourceCodes.map((code) => (
+                  <option key={code} value={code}>
+                    {languageDisplayName(code)} ({code})
                   </option>
                 ))}
               </select>
@@ -235,12 +264,22 @@ export function CreateJobPage() {
                 }`}
               >
                 <option value="">Select target language</option>
-                {languages.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.name}
-                  </option>
-                ))}
+                {targetCodes.map((code) => {
+                  const pair = resolvePreset(pairs, sourceLanguage, code);
+                  return (
+                    <option key={code} value={code}>
+                      {languageDisplayName(code)} ({code})
+                      {pair?.readiness === "experimental" ? " - experimental" : ""}
+                    </option>
+                  );
+                })}
               </select>
+              {isExperimental && (
+                <p role="status" className="mt-1 text-xs text-amber-700">
+                  Experimental: this language pair has not been fully qualified. Results may vary,
+                  and you can still submit the job.
+                </p>
+              )}
               {languageError && (
                 <p id="language-error" className="mt-1 text-xs text-red-600">
                   {languageError}

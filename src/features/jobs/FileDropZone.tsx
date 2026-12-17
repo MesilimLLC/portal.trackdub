@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/portal";
 import { uploadMedia } from "@/api/amplify-upload";
+import { MAX_UPLOAD_BYTES, MP4_CONTENT_TYPE, validateUpload } from "@/lib/shared-rules";
 
 // reserveUpload only accepts video/mp4 on the backend.
 const ALLOWED_EXTENSIONS = new Set([".mp4"]);
-
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // Portal-side cap; backend allows up to 1 GiB.
 
 export interface UploadResult {
   uploadId: string;
@@ -18,6 +17,8 @@ export interface FileDropZoneProps {
   onUploadComplete: (result: UploadResult) => void;
   onUploadError: (error: string) => void;
   onUploadStart?: () => void;
+  /** Called when the user discards a failed or cancelled upload. */
+  onUploadDiscard?: () => void;
   disabled?: boolean;
 }
 
@@ -38,15 +39,16 @@ export function isValidExtension(fileName: string): boolean {
   return ALLOWED_EXTENSIONS.has(ext);
 }
 
-/** Validates file size is within the Worker upload limit. */
+/** Validates file size against the backend limit (> 0 bytes, at most 1 GiB). */
 export function isValidSize(size: number): boolean {
-  return size > 0 && size <= MAX_FILE_SIZE;
+  return validateUpload({ contentType: MP4_CONTENT_TYPE, sizeBytes: size }).ok;
 }
 
 export function FileDropZone({
   onUploadComplete,
   onUploadError,
   onUploadStart,
+  onUploadDiscard,
   disabled = false,
 }: FileDropZoneProps) {
   const [dragOver, setDragOver] = useState(false);
@@ -63,8 +65,10 @@ export function FileDropZone({
       const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
       return `Unsupported file type "${ext}". Accepted: ${[...ALLOWED_EXTENSIONS].join(", ")}`;
     }
-    if (!isValidSize(file.size)) {
-      return `File size (${formatFileSize(file.size)}) exceeds the 100 MB limit.`;
+    const check = validateUpload({ contentType: MP4_CONTENT_TYPE, sizeBytes: file.size });
+    if (!check.ok && check.reason === "empty") return "The selected file is empty.";
+    if (!check.ok) {
+      return `File size (${formatFileSize(file.size)}) exceeds the ${formatFileSize(MAX_UPLOAD_BYTES)} limit.`;
     }
     return null;
   }, []);
@@ -157,6 +161,14 @@ export function FileDropZone({
     }
   }, [selectedFile, uploadFile]);
 
+  const handleDiscard = useCallback(() => {
+    setSelectedFile(null);
+    setUploadError(null);
+    setUploaded(false);
+    setProgress(0);
+    onUploadDiscard?.();
+  }, [onUploadDiscard]);
+
   const handleBrowseClick = useCallback(() => {
     fileInputRef.current?.click();
   }, []);
@@ -211,7 +223,9 @@ export function FileDropZone({
               Drag and drop a media file here, or{" "}
               <span className="font-medium text-indigo-600">browse</span>
             </p>
-            <p className="mt-1 text-xs text-gray-500">Supported: MP4 (max 100 MB)</p>
+            <p className="mt-1 text-xs text-gray-500">
+              Supported: MP4 (max {formatFileSize(MAX_UPLOAD_BYTES)})
+            </p>
           </>
         )}
 
@@ -275,10 +289,17 @@ export function FileDropZone({
       {uploadError && (
         <div role="alert" className="space-y-2">
           <p className="text-sm text-red-600">{uploadError}</p>
-          {selectedFile && !uploading && (
-            <Button variant="secondary" size="sm" onClick={handleRetry}>
-              Retry upload
-            </Button>
+          {!uploading && (
+            <div className="flex gap-2">
+              {selectedFile && (
+                <Button variant="secondary" size="sm" onClick={handleRetry}>
+                  Retry upload
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={handleDiscard}>
+                Discard
+              </Button>
+            </div>
           )}
         </div>
       )}

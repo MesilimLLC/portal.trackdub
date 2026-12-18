@@ -174,7 +174,7 @@ export async function createJob(
     try {
       absent = (await deps.jobs.get(jobId)) === undefined;
     } catch {
-      absent = false;
+      // Unknown outcome: keep the claim rather than risk a duplicate job.
     }
     if (absent) await release();
     throw e;

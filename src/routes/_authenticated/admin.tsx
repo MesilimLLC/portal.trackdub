@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { decideAccess } from "@/lib/auth/guards";
+import type { Session } from "@/lib/auth/auth-service";
 
 /**
  * Admin-only section. UX guard: non-admins are sent to the dashboard.
@@ -8,7 +9,7 @@ import { decideAccess } from "@/lib/auth/guards";
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
   beforeLoad: async ({ context, location }) => {
-    let session = null;
+    let session: Session | null;
     try {
       session = await context.auth.ensureSession();
     } catch {

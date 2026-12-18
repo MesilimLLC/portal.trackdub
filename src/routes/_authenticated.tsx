@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AppLayout } from "@/layouts/AppLayout";
 import { decideAccess } from "@/lib/auth/guards";
+import type { Session } from "@/lib/auth/auth-service";
 
 /**
  * Portal auth gate + shell. Awaits the memoized session before deciding.
@@ -14,7 +15,7 @@ import { decideAccess } from "@/lib/auth/guards";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ context, location }) => {
-    let session = null;
+    let session: Session | null;
     try {
       session = await context.auth.ensureSession();
     } catch {

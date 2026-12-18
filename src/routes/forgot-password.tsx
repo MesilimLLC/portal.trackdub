@@ -12,7 +12,10 @@ export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
       { title: "Forgot password — Trackdub Portal" },
-      { name: "description", content: "Request a password reset for your Trackdub portal account." },
+      {
+        name: "description",
+        content: "Request a password reset for your Trackdub portal account.",
+      },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -56,7 +59,10 @@ function ForgotPasswordPage() {
               <p role="status" className="text-sm text-muted-foreground">
                 {message}
               </p>
-              <a href={`/reset-password?email=${encodeURIComponent(email.trim())}`} className="text-sm underline underline-offset-4">
+              <a
+                href={`/reset-password?email=${encodeURIComponent(email.trim())}`}
+                className="text-sm underline underline-offset-4"
+              >
                 Enter your code
               </a>
               <a href="/login" className="block text-sm underline underline-offset-4">
@@ -83,7 +89,10 @@ function ForgotPasswordPage() {
               <Button type="submit" className="w-full" disabled={status === "submitting"}>
                 {status === "submitting" ? "Sending…" : "Send reset code"}
               </Button>
-              <a href="/login" className="block text-center text-sm text-muted-foreground hover:text-foreground">
+              <a
+                href="/login"
+                className="block text-center text-sm text-muted-foreground hover:text-foreground"
+              >
                 Back to sign in
               </a>
             </form>

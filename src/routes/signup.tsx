@@ -88,7 +88,9 @@ function SignupPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl">{step === "details" ? "Sign up" : "Confirm your email"}</CardTitle>
+          <CardTitle className="text-2xl">
+            {step === "details" ? "Sign up" : "Confirm your email"}
+          </CardTitle>
           <CardDescription>
             {step === "details"
               ? "Sign-up is by invitation. Use the email address your invitation was sent to."
@@ -161,7 +163,12 @@ function SignupPage() {
               <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? "Confirming…" : "Confirm email"}
               </Button>
-              <Button type="button" variant="outline" className="w-full" onClick={() => void onResend()}>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => void onResend()}
+              >
                 Send a new code
               </Button>
             </form>

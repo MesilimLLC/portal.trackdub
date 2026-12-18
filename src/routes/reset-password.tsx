@@ -60,7 +60,11 @@ function ResetPasswordPage() {
     }
 
     setSubmitting(true);
-    const res = await authService.resetPassword({ email: email.trim(), code: code.trim(), newPassword: password });
+    const res = await authService.resetPassword({
+      email: email.trim(),
+      code: code.trim(),
+      newPassword: password,
+    });
     if (!res.ok) {
       setSubmitting(false);
       setError(authFailureMessage(res));
@@ -80,11 +84,27 @@ function ResetPasswordPage() {
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={submitting} />
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="code">Verification code</Label>
-              <Input id="code" inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} disabled={submitting} />
+              <Input
+                id="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                disabled={submitting}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">New password</Label>

@@ -9,6 +9,7 @@ import type {
   JobRow,
   JobStorePort,
   UploadStorePort,
+  UsagePort,
 } from '../../shared/ports';
 import { QueueRejectedError } from '../../shared/ports/jobQueue';
 import { userSafeMessage } from '../../shared/sanitize';
@@ -32,6 +33,8 @@ export type CreateJobDeps = {
   config: CreateJobConfigPort;
   clock: ClockPort;
   newId: () => string;
+  /** Optional: records the terminal usage row when a queue rejection fails the job. */
+  usage?: UsagePort;
 };
 
 export type Caller = { sub: string; emailVerified: boolean };
@@ -193,6 +196,16 @@ export async function createJob(
       failureReason: userSafeMessage(QUEUE_FAILURE_REASON),
       finishedAt: deps.clock.now(),
     });
+    // The job is terminal and no worker event will arrive: record usage here.
+    await deps.usage
+      ?.createIfAbsent({
+        id: job.id,
+        ownerSub: job.ownerSub,
+        source: job.source,
+        target: job.target,
+        finalStatus: status,
+      })
+      .catch(() => undefined);
     return { ok: true, job: upd.ok ? upd.job : { ...job, status } };
   }
 

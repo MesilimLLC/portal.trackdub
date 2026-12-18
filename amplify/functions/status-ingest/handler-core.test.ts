@@ -19,6 +19,11 @@ class FakeUsage implements UsagePort {
     this.rows.set(r.id, r);
     return true;
   }
+  async setFinalStatus(id: string, finalStatus: UsageRecord['finalStatus']) {
+    if (this.failing) throw new Error('usage down');
+    const existing = this.rows.get(id);
+    if (existing) this.rows.set(id, { ...existing, finalStatus });
+  }
 }
 
 const job = (over: Partial<JobRow> = {}): JobRow => ({
@@ -101,11 +106,34 @@ describe('status-ingest core', () => {
     const t = await setup(
       job({ status: 'failed', failedByTimeout: true, failureReason: 'Timed out', finishedAt: new Date(0) }),
     );
+    t.usage.rows.set('j1', {
+      id: 'j1',
+      ownerSub: 'u1',
+      source: 'en',
+      target: 'es',
+      finalStatus: 'failed',
+    });
     await t.send({ jobId: 'j1', event: 'worker_succeeded', artifacts: [] });
     const j = (await t.store.get('j1'))!;
     expect(j.status).toBe('succeeded');
     expect(j.failedByTimeout).toBe(false);
     expect(j.failureReason).toBeUndefined();
+    expect(t.usage.rows.get('j1')?.finalStatus).toBe('succeeded');
+  });
+
+  it('drops artifacts outside the job prefix', async () => {
+    const t = await setup(job({ status: 'running' }));
+    const ok = { name: 'ok.mp4', key: 'runs/j1/ok.mp4', sizeBytes: 1 };
+    await t.send({
+      jobId: 'j1',
+      event: 'worker_succeeded',
+      artifacts: [
+        ok,
+        { name: 'other.mp4', key: 'runs/other/other.mp4', sizeBytes: 1 },
+        { name: 'trav.mp4', key: 'runs/j1/../other/x.mp4', sizeBytes: 1 },
+      ],
+    });
+    expect((await t.store.get('j1'))!.artifacts).toEqual([ok]);
   });
 
   it('late failure replaces the timeout reason', async () => {

@@ -6,15 +6,18 @@ import type { JobStatus } from '../../shared/jobState';
 import type { JobPatch, JobRow, JobStorePort, UpdateResult } from '../../shared/ports/jobStore';
 import { SqsWorkerSignal } from '../../shared/ports/workerSignal';
 import { systemClock } from '../../shared/ports/clock';
+import { dynamoUsagePort } from '../../shared/usageDynamo';
 import { cancelJob } from './handler-core';
 
 const ddb = new DynamoDBClient({});
 
-async function jobTable(): Promise<string> {
+async function cfg() {
   const prefix = process.env.CONFIG_SSM_PREFIX;
   if (!prefix) throw new Error('missing_env:CONFIG_SSM_PREFIX');
-  return (await loadRuntimeConfig(prefix, ['JOB_TABLE'])).JOB_TABLE;
+  return loadRuntimeConfig(prefix, ['JOB_TABLE', 'USAGE_TABLE']);
 }
+
+const usagePort = dynamoUsagePort(async () => (await cfg()).USAGE_TABLE, ddb);
 
 const s = (v?: AttributeValue) => v?.S;
 const d = (v?: AttributeValue) => (v?.S ? new Date(v.S) : undefined);
@@ -47,7 +50,7 @@ function toJob(item: Record<string, AttributeValue>): JobRow {
 const jobs: Pick<JobStorePort, 'get' | 'update'> = {
   async get(id) {
     const out = await ddb.send(
-      new GetItemCommand({ TableName: await jobTable(), Key: { id: { S: id } } }),
+      new GetItemCommand({ TableName: (await cfg()).JOB_TABLE, Key: { id: { S: id } } }),
     );
     return out.Item ? toJob(out.Item) : undefined;
   },
@@ -67,7 +70,7 @@ const jobs: Pick<JobStorePort, 'get' | 'update'> = {
     try {
       const out = await ddb.send(
         new UpdateItemCommand({
-          TableName: await jobTable(),
+          TableName: (await cfg()).JOB_TABLE,
           Key: { id: { S: id } },
           ConditionExpression: 'attribute_exists(id) AND #status = :expected',
           UpdateExpression: `SET ${sets.join(', ')}`,
@@ -98,7 +101,11 @@ type AppSyncEvent = {
 export const handler = async (event: AppSyncEvent): Promise<string> => {
   const sub = event.identity?.sub;
   if (!sub) throw new Error('unauthorized');
-  const res = await cancelJob({ jobs, signal, clock: systemClock }, sub, event.arguments.jobId);
+  const res = await cancelJob(
+    { jobs, signal, clock: systemClock, usage: usagePort },
+    sub,
+    event.arguments.jobId,
+  );
   if (!res.ok) throw new Error(res.error);
   return res.status;
 };

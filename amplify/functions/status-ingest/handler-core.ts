@@ -1,4 +1,5 @@
 import { applyEvent, isTerminal, type JobStatus } from '../../shared/jobState';
+import { isJobScopedArtifactKey } from '../../shared/artifact';
 import type { ClockPort } from '../../shared/ports/clock';
 import type { JobPatch, JobRow, JobStorePort } from '../../shared/ports/jobStore';
 import type { UsagePort, UsageRecord } from '../../shared/ports/usage';
@@ -16,6 +17,8 @@ export type StatusIngestDeps = {
   clock: ClockPort;
   /** Only records from these queue ARNs are accepted (the SnapSoft status queue). */
   allowedQueueArns: readonly string[];
+  /** Prefix artifacts must live under (`<prefix><jobId>/...`). */
+  artifactPrefix?: string;
   log?: (line: string) => void;
   maxConflictRetries?: number;
 };
@@ -29,6 +32,7 @@ function buildPatch(
   next: { status: JobStatus; failedByTimeout: boolean },
   job: JobRow,
   now: Date,
+  artifactPrefix?: string,
 ): JobPatch {
   const patch: JobPatch = { status: next.status, failedByTimeout: next.failedByTimeout };
   switch (ev.event) {
@@ -36,7 +40,10 @@ function buildPatch(
       patch.startedAt = job.startedAt ?? now;
       break;
     case 'worker_succeeded':
-      patch.artifacts = ev.artifacts ?? [];
+      // Only accept artifacts under this job's own prefix.
+      patch.artifacts = (ev.artifacts ?? []).filter((a) =>
+        isJobScopedArtifactKey(job.id, a.key, artifactPrefix),
+      );
       patch.finishedAt = now;
       // A late success replaces a timeout failure: drop the timeout reason.
       patch.failureReason = undefined;
@@ -63,6 +70,8 @@ async function recordUsage(job: JobRow, deps: StatusIngestDeps): Promise<void> {
     target: job.target,
     finalStatus: job.status,
   });
+  // Keep an existing row in sync when a late outcome changed the final status.
+  await deps.usage.setFinalStatus?.(job.id, job.status);
 }
 
 async function applyToJob(ev: WorkerStatusEvent, deps: StatusIngestDeps): Promise<Outcome> {
@@ -81,7 +90,7 @@ async function applyToJob(ev: WorkerStatusEvent, deps: StatusIngestDeps): Promis
       if (isTerminal(job.status) && !job.failedByTimeout) await recordUsage(job, deps);
       return 'ignored';
     }
-    const patch = buildPatch(ev, res.next, job, deps.clock.now());
+    const patch = buildPatch(ev, res.next, job, deps.clock.now(), deps.artifactPrefix);
     const upd = await deps.store.update(job.id, job.status, patch);
     if (!upd.ok) {
       if (upd.reason === 'not_found') return 'ignored';

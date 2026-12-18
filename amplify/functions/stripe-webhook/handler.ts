@@ -32,21 +32,79 @@ async function cfg() {
   return loadRuntimeConfig(prefix, NAMES);
 }
 
+/** A claimed event whose processing did not finish can be reclaimed after this. */
+const CLAIM_LEASE_MS = 2 * 60 * 1000;
+
 const events: ProcessedEventStore = {
   async claim(eventId, processedAtIso) {
-    try {
-      await ddb.send(
-        new PutItemCommand({
-          TableName: (await cfg()).STRIPEEVENT_TABLE,
-          Item: { id: { S: eventId }, processedAt: { S: processedAtIso } },
-          ConditionExpression: 'attribute_not_exists(id)',
+    const table = (await cfg()).STRIPEEVENT_TABLE;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await ddb.send(
+          new PutItemCommand({
+            TableName: table,
+            Item: {
+              id: { S: eventId },
+              processedAt: { S: processedAtIso },
+              status: { S: 'claimed' },
+            },
+            ConditionExpression: 'attribute_not_exists(id)',
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (!(e instanceof ConditionalCheckFailedException)) throw e;
+      }
+      const out = await ddb.send(
+        new GetItemCommand({
+          TableName: table,
+          Key: { id: { S: eventId } },
+          ConsistentRead: true,
         }),
       );
-      return true;
-    } catch (e) {
-      if (e instanceof ConditionalCheckFailedException) return false;
-      throw e;
+      const item = out.Item;
+      if (!item) continue; // released between put and read; retry the put
+      if (item.status?.S === 'done') return false;
+      const old = item.processedAt?.S;
+      if (!old) return false;
+      const age = Date.parse(processedAtIso) - Date.parse(old);
+      if (!Number.isFinite(age) || age < CLAIM_LEASE_MS) return false;
+      try {
+        await ddb.send(
+          new UpdateItemCommand({
+            TableName: table,
+            Key: { id: { S: eventId } },
+            UpdateExpression: 'SET processedAt = :now, #st = :claimed',
+            ConditionExpression:
+              'processedAt = :old AND (attribute_not_exists(#st) OR #st <> :done)',
+            ExpressionAttributeNames: { '#st': 'status' },
+            ExpressionAttributeValues: {
+              ':now': { S: processedAtIso },
+              ':old': { S: old },
+              ':claimed': { S: 'claimed' },
+              ':done': { S: 'done' },
+            },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (e instanceof ConditionalCheckFailedException) return false;
+        throw e;
+      }
     }
+    return false;
+  },
+  async markProcessed(eventId) {
+    await ddb.send(
+      new UpdateItemCommand({
+        TableName: (await cfg()).STRIPEEVENT_TABLE,
+        Key: { id: { S: eventId } },
+        UpdateExpression: 'SET #st = :done',
+        ConditionExpression: 'attribute_exists(id)',
+        ExpressionAttributeNames: { '#st': 'status' },
+        ExpressionAttributeValues: { ':done': { S: 'done' } },
+      }),
+    );
   },
   async release(eventId) {
     await ddb.send(

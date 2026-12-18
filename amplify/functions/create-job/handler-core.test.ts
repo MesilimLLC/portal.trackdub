@@ -7,7 +7,17 @@ import {
   FakeUploadStore,
 } from '../../shared/ports/fakes';
 import { uploadKey } from '../../shared/upload';
+import type { UsagePort, UsageRecord } from '../../shared/ports/usage';
 import { createJob, type CreateJobConfigPort, type CreateJobDeps } from './handler-core';
+
+class FakeUsage implements UsagePort {
+  readonly rows = new Map<string, UsageRecord>();
+  async createIfAbsent(r: UsageRecord) {
+    if (this.rows.has(r.id)) return false;
+    this.rows.set(r.id, r);
+    return true;
+  }
+}
 
 const SUB = 'user-1';
 const PAIRS = [{ source: 'en', target: 'es', preset: 'poc-server-v1', readiness: 'qualified' as const }];
@@ -22,6 +32,7 @@ function setup(
   const jobs = new FakeJobStore();
   const queue = new FakeJobQueue();
   const uploads = new FakeUploadStore();
+  const usage = new FakeUsage();
   uploads.addObject(uploadKey(SUB, 'up1'), 100);
   let n = 0;
   const config: CreateJobConfigPort = {
@@ -40,8 +51,9 @@ function setup(
     idempotency: new FakeIdempotency(),
     clock: new FakeClockPort(new Date('2025-01-01T00:00:00Z')),
     newId: () => `job-${++n}`,
+    usage,
   };
-  return { deps, jobs, queue, uploads };
+  return { deps, jobs, queue, uploads, usage };
 }
 
 const req = (over: Record<string, unknown> = {}) => ({
@@ -144,12 +156,13 @@ describe('createJob', () => {
   });
 
   it('marks the job failed (never queued) when the queue rejects', async () => {
-    const { deps, queue } = setup();
+    const { deps, queue, usage } = setup();
     queue.failing = true;
     const r = await createJob(req(), caller, deps);
     expect(r.ok && r.job.status).toBe('failed');
     expect(r.ok && r.job.failureReason).toBeTruthy();
     expect((await deps.jobs.get('job-1'))?.status).toBe('failed');
     expect((await deps.jobs.get('job-1'))?.enqueuedAt).toBeUndefined();
+    expect(usage.rows.get('job-1')?.finalStatus).toBe('failed');
   });
 });

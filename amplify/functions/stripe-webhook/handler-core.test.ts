@@ -34,6 +34,7 @@ function subEvent(id: string, created: number, status: string, type = 'customer.
 
 function fakes() {
   const claimed = new Set<string>();
+  const processed = new Set<string>();
   const rows = new Map<string, Entitlement>();
   let writes = 0;
   const entitlements: EntitlementStore = {
@@ -64,6 +65,9 @@ function fakes() {
       async release(id) {
         claimed.delete(id);
       },
+      async markProcessed(id) {
+        processed.add(id);
+      },
     },
     customers: {
       async subForCustomer(c) {
@@ -72,7 +76,7 @@ function fakes() {
     },
     entitlements,
   };
-  return { deps, rows, claimed, writes: () => writes };
+  return { deps, rows, claimed, processed, writes: () => writes };
 }
 
 const post = (deps: WebhookDeps, body: string, signature: string | undefined = sign(body)) =>
@@ -98,6 +102,27 @@ describe('stripe-webhook core', () => {
     expect((await post(f.deps, body)).body).toBe('duplicate');
     expect(f.writes()).toBe(1);
     expect(f.rows.get('user-1')).toMatchObject({ allowsJobs: true, plan: 'price_pro' });
+    expect(f.processed.has('evt_1')).toBe(true);
+  });
+
+  it('ignores invoice.paid so a paid invoice cannot restore a canceled entitlement', async () => {
+    const f = fakes();
+    await post(f.deps, subEvent('evt_1', NOW, 'canceled', 'customer.subscription.deleted'));
+    const inv = JSON.stringify({
+      id: 'evt_2',
+      type: 'invoice.paid',
+      created: NOW + 10,
+      data: {
+        object: {
+          customer: 'cus_1',
+          subscription: 'sub_1',
+          lines: { data: [] },
+        },
+      },
+    });
+    const r = await post(f.deps, inv);
+    expect(r.body).toBe('ignored');
+    expect(f.rows.get('user-1')).toMatchObject({ allowsJobs: false, lastEventId: 'evt_1' });
   });
 
   it('does not let out-of-order events regress state', async () => {

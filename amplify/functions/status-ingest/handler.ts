@@ -158,6 +158,7 @@ export const handler = async (event: { Records: SqsRecordLike[] }): Promise<Batc
     usage: usagePort,
     clock: systemClock,
     allowedQueueArns: [c.STATUS_INGEST_QUEUE_ARN],
+    artifactPrefix: process.env.ARTIFACT_PREFIX ?? 'runs/',
     log: (line) => console.log(line),
   });
 };

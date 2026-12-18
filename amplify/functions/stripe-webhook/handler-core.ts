@@ -15,6 +15,8 @@ export interface ProcessedEventStore {
   claim(eventId: string, processedAtIso: string): Promise<boolean>;
   /** Releases a claim so Stripe's retry can process the event again. */
   release(eventId: string): Promise<void>;
+  /** Marks a claimed event as fully processed so its lease is never reclaimed. */
+  markProcessed?(eventId: string): Promise<void>;
 }
 
 export interface CustomerLookup {
@@ -83,7 +85,11 @@ function mapInvoice(id: string, type: string, created: number, o: Obj): MappedEv
   const priceDetails = obj(obj(line?.pricing)?.price_details);
   const plan = idOf(obj(line?.price)) ?? str(priceDetails?.price);
   const periodEnd = num(obj(line?.period)?.end);
-  const status = type === 'invoice.paid' ? 'active' : 'past_due';
+  // An invoice is not authoritative for subscription state: an old invoice
+  // paid after customer.subscription.deleted must not restore entitlement.
+  // Subscription events carry the live status.
+  if (type === 'invoice.paid') return undefined;
+  const status = 'past_due';
   return { customerId, event: { id, created, type, subscriptionId, status, plan, periodEnd } };
 }
 
@@ -150,10 +156,17 @@ export async function handleWebhook(
     };
     const next = foldEvents([lite], prev);
     if (next && next !== prev) await deps.entitlements.putIfNewer(sub, next);
+    // Mark processed so a failed release/crash cannot suppress the retry: an
+    // unmarked claim is reclaimable after its lease expires.
+    await deps.events.markProcessed?.(eventId);
     return res(200, 'ok');
   } catch (e) {
     deps.log?.(`webhook_failed:${eventId}:${e instanceof Error ? e.message : 'error'}`);
-    await deps.events.release(eventId).catch(() => undefined);
+    await deps.events.release(eventId).catch((re) => {
+      deps.log?.(
+        `webhook_release_failed:${eventId}:${re instanceof Error ? re.message : 'error'}`,
+      );
+    });
     return res(500, 'retry');
   }
 }

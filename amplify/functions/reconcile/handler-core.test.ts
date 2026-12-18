@@ -110,6 +110,7 @@ describe('reconcile', () => {
     await s.seed();
     const out = await reconcile(s.deps);
     expect(out.timedOut).toBe(1);
+    expect(out.errors).toBe(1);
     expect((await s.jobs.get('j1'))?.status).toBe('failed');
     expect(s.logs.join('\n')).toContain('usage_record_failed');
   });

@@ -6,6 +6,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { auth } from './auth/resource';
+import { postAuthentication } from './auth/post-authentication/resource';
 import { postConfirmation } from './auth/post-confirmation/resource';
 import { preSignUp } from './auth/pre-sign-up/resource';
 import { data, INVITATION_EMAIL_INDEX, USERPROFILE_CUSTOMER_INDEX } from './data/resource';
@@ -20,7 +21,7 @@ import { reserveUpload } from './functions/reserve-upload/resource';
 import { billing } from './functions/billing/resource';
 import { stripeWebhook } from './functions/stripe-webhook/resource';
 
-const backend = defineBackend({ auth, data, storage, preSignUp, postConfirmation, statusIngest, reconcile, createJob, reserveUpload, cancelJob, artifactUrl, billing, stripeWebhook });
+const backend = defineBackend({ auth, data, storage, preSignUp, postConfirmation, postAuthentication, statusIngest, reconcile, createJob, reserveUpload, cancelJob, artifactUrl, billing, stripeWebhook });
 
 const { cfnUserPool, cfnUserPoolClient, cfnIdentityPool } = backend.auth.resources.cfnResources;
 
@@ -109,6 +110,11 @@ const userPoolArn = backend.auth.resources.userPool.userPoolArn;
 /** The AppConfig singleton row id (design: "global"). */
 const APPCONFIG_ID = 'global';
 
+// Worker-owned artifact prefix; the worker writes here, users never get direct
+// access (they download through getArtifactUrl). Shared with status-ingest for
+// job-scoped key validation.
+const ARTIFACT_PREFIX = process.env.ARTIFACT_PREFIX ?? 'runs/';
+
 const wiring = backend.createStack('trigger-wiring');
 // stackName of the root stack is a plain string, so the prefix is known to the
 // auth stack without referencing the data stack.
@@ -193,17 +199,23 @@ wire(
         ),
     ],
 );
+// Post-authentication: lazily provision profiles for federated/admin-created
+// users, which never run post-confirmation.
+wire(
+    backend.postAuthentication.resources.lambda as LambdaFunction,
+    'PostAuthentication',
+    ['USERPROFILE_TABLE'],
+    [allow(['dynamodb:PutItem'], [UserProfile.tableArn])],
+);
 // ---- cancel-job / artifact-url (task 6.8) ----
 {
-    const Job = backend.data.resources.tables.Job;
+    const { Job, UsageRecord: Usage } = backend.data.resources.tables;
     const bucket = backend.storage.resources.bucket;
     const ensureParam = configParam;
     ensureParam('JOB_TABLE', Job.tableName);
     ensureParam('ARTIFACT_BUCKET', bucket.bucketName);
+    ensureParam('USAGE_TABLE', Usage.tableName);
 
-    // Worker-owned artifact prefix; the worker writes here, users never get
-    // direct access (they download through getArtifactUrl).
-    const ARTIFACT_PREFIX = process.env.ARTIFACT_PREFIX ?? 'runs/';
     // Open item (SnapSoft): the cancel queue is supplied at synth time.
     const cancelQueueArn = process.env.WORKER_CANCEL_QUEUE_ARN;
     const cancelQueueUrl = process.env.WORKER_CANCEL_QUEUE_URL;
@@ -213,14 +225,18 @@ wire(
     wire(
         cancelFn,
         'CancelJob',
-        ['JOB_TABLE'],
+        ['JOB_TABLE', 'USAGE_TABLE'],
         [
             allow(['dynamodb:GetItem', 'dynamodb:UpdateItem'], [Job.tableArn]),
+            // Usage record when canceling a queued job makes it terminal.
+            allow(['dynamodb:PutItem'], [Usage.tableArn]),
             ...(cancelQueueArn ? [allow(['sqs:SendMessage'], [cancelQueueArn])] : []),
         ],
     );
+    const artifactFn = backend.artifactUrl.resources.lambda as LambdaFunction;
+    artifactFn.addEnvironment('ARTIFACT_PREFIX', ARTIFACT_PREFIX);
     wire(
-        backend.artifactUrl.resources.lambda as LambdaFunction,
+        artifactFn,
         'ArtifactUrl',
         ['JOB_TABLE', 'ARTIFACT_BUCKET'],
         [
@@ -244,6 +260,7 @@ wire(
         process.env.STATUS_QUEUE_ARN;
     const { Job: JobTable, UsageRecord: UsageTable } = backend.data.resources.tables;
     const statusFn = backend.statusIngest.resources.lambda as LambdaFunction;
+    statusFn.addEnvironment('ARTIFACT_PREFIX', ARTIFACT_PREFIX);
     const names = ['STATUS_INGEST_JOB_TABLE', 'STATUS_INGEST_USAGE_TABLE'];
     configParam('STATUS_INGEST_JOB_TABLE', JobTable.tableName);
     configParam('STATUS_INGEST_USAGE_TABLE', UsageTable.tableName);
@@ -267,7 +284,7 @@ wire(
         names,
         [
             allow(['dynamodb:GetItem', 'dynamodb:UpdateItem'], [JobTable.tableArn]),
-            allow(['dynamodb:PutItem'], [UsageTable.tableArn]),
+            allow(['dynamodb:PutItem', 'dynamodb:UpdateItem'], [UsageTable.tableArn]),
         ],
         sqsStatements,
     );
@@ -275,7 +292,8 @@ wire(
 
 // ---- create-job (task 6.3) ----
 {
-    const { Job, Idempotency, LanguagePair, Entitlement } = backend.data.resources.tables;
+    const { Job, Idempotency, LanguagePair, Entitlement, UsageRecord: Usage } =
+        backend.data.resources.tables;
     const bucket = backend.storage.resources.bucket;
     const ensureParam = configParam;
     ensureParam('JOB_TABLE', Job.tableName);
@@ -285,6 +303,7 @@ wire(
     ensureParam('APPCONFIG_ID', APPCONFIG_ID);
     ensureParam('ENTITLEMENT_TABLE', Entitlement.tableName);
     ensureParam('UPLOAD_BUCKET', bucket.bucketName);
+    ensureParam('USAGE_TABLE', Usage.tableName);
 
     // Open item (SnapSoft): the job queue ARN is supplied at synth time. The
     // queue URL is derived from it (arn:aws:sqs:<region>:<account>:<name>).
@@ -310,6 +329,7 @@ wire(
             'APPCONFIG_ID',
             'ENTITLEMENT_TABLE',
             'UPLOAD_BUCKET',
+            'USAGE_TABLE',
         ],
         [
             allow(
@@ -323,6 +343,8 @@ wire(
             ),
             allow(['dynamodb:Scan'], [LanguagePair.tableArn]),
             allow(['dynamodb:GetItem'], [AppConfig.tableArn, Entitlement.tableArn]),
+            // Usage record when a queue rejection makes the job terminal.
+            allow(['dynamodb:PutItem'], [Usage.tableArn]),
             // Existence check on server-chosen upload keys only.
             allow(['s3:GetObject'], [`${bucket.bucketArn}/uploads/*`]),
             ...(jobQueueArn ? [allow(['sqs:SendMessage'], [jobQueueArn])] : []),

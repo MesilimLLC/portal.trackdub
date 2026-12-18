@@ -67,7 +67,13 @@ type AppSyncEvent = {
 export const handler = async (event: AppSyncEvent): Promise<string> => {
   const sub = event.identity?.sub;
   if (!sub) throw new Error('unauthorized');
-  const res = await getArtifactUrl({ jobs, store }, sub, event.arguments.jobId, event.arguments.name);
+  const res = await getArtifactUrl(
+    { jobs, store },
+    sub,
+    event.arguments.jobId,
+    event.arguments.name,
+    process.env.ARTIFACT_PREFIX ?? 'runs/',
+  );
   if (!res.ok) throw new Error(res.error);
   return res.url;
 };

@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { FakeClockPort, FakeJobStore, FakeWorkerSignal } from '../../shared/ports/fakes';
 import type { JobRow } from '../../shared/ports/jobStore';
+import type { UsagePort, UsageRecord } from '../../shared/ports/usage';
 import { cancelJob } from './handler-core';
+
+class FakeUsage implements UsagePort {
+  readonly rows = new Map<string, UsageRecord>();
+  async createIfAbsent(r: UsageRecord) {
+    if (this.rows.has(r.id)) return false;
+    this.rows.set(r.id, r);
+    return true;
+  }
+}
 
 const row = (status: JobRow['status'], ownerSub = 'u1'): JobRow => ({
   id: 'j1', ownerSub, source: 'en', target: 'es', preset: 'p', status, failedByTimeout: false,
   uploadKey: 'k', queuedAt: new Date(0), artifacts: [], createdAt: new Date(0),
 });
 
-async function setup(status: JobRow['status'], ownerSub = 'u1') {
+async function setup(status: JobRow['status'], ownerSub = 'u1', over: Partial<JobRow> = {}) {
   const jobs = new FakeJobStore();
-  await jobs.create(row(status, ownerSub));
+  await jobs.create({ ...row(status, ownerSub), ...over });
   const signal = new FakeWorkerSignal();
   const clock = new FakeClockPort(new Date('2025-01-01T00:00:00Z'));
-  return { jobs, signal, clock };
+  const usage = new FakeUsage();
+  return { jobs, signal, clock, usage };
 }
 
 describe('cancelJob core', () => {
@@ -31,6 +42,16 @@ describe('cancelJob core', () => {
     expect(r).toEqual({ ok: true, status: 'cancel_requested' });
     expect((await jobs.get('j1'))?.status).toBe('cancel_requested');
     expect(signal.cancels).toEqual(['j1']);
+  });
+
+  it('signals the worker and records usage when canceling an enqueued queued job', async () => {
+    const { jobs, signal, clock, usage } = await setup('queued', 'u1', {
+      enqueuedAt: new Date(1000),
+    });
+    const r = await cancelJob({ jobs, signal, clock, usage }, 'u1', 'j1');
+    expect(r).toEqual({ ok: true, status: 'canceled' });
+    expect(signal.cancels).toEqual(['j1']);
+    expect(usage.rows.get('j1')?.finalStatus).toBe('canceled');
   });
 
   it.each(['succeeded', 'failed', 'canceled'] as const)(

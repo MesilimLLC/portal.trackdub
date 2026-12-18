@@ -2,12 +2,15 @@ import { authorizeJobAccess } from '../../shared/authz';
 import { applyEvent, type JobStatus } from '../../shared/jobState';
 import type { ClockPort } from '../../shared/ports/clock';
 import type { JobStorePort } from '../../shared/ports/jobStore';
+import type { UsagePort } from '../../shared/ports/usage';
 import type { WorkerSignalPort } from '../../shared/ports/workerSignal';
 
 export type CancelJobDeps = {
   jobs: Pick<JobStorePort, 'get' | 'update'>;
   signal: WorkerSignalPort;
   clock: ClockPort;
+  /** Optional: records the terminal usage row when canceling a queued job. */
+  usage?: UsagePort;
 };
 
 export type CancelJobResult =
@@ -58,6 +61,22 @@ export async function cancelJob(
         await deps.signal.requestCancel(jobId);
       } catch {
         return { ok: false, error: 'signal_failed' };
+      }
+    } else if (t.next.status === 'canceled') {
+      // Terminal now: no worker event will arrive, so record usage here.
+      await deps.usage
+        ?.createIfAbsent({
+          id: job.id,
+          ownerSub: job.ownerSub,
+          source: job.source,
+          target: job.target,
+          finalStatus: 'canceled',
+        })
+        .catch(() => undefined);
+      // A queued job may already have an SQS message in flight; best-effort
+      // stop signal so the worker does not start work for a canceled job.
+      if (job.status === 'queued' && job.enqueuedAt) {
+        await deps.signal.requestCancel(jobId).catch(() => undefined);
       }
     }
     return { ok: true, status: t.next.status };

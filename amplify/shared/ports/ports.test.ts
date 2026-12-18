@@ -73,8 +73,15 @@ describe('SQS adapters', () => {
     expect(calls[0].QueueUrl).toBe('https://q/jobs');
     expect(JSON.parse(calls[0].MessageBody)).toEqual(msg);
 
-    const bad = { send: async () => { throw new Error('boom'); } } as any;
+    const denied = Object.assign(new Error('denied'), { name: 'AccessDeniedException' });
+    const bad = { send: async () => { throw denied; } } as any;
     await expect(new SqsJobQueue(bad, 'https://q/jobs').send(msg)).rejects.toBeInstanceOf(QueueRejectedError);
+
+    // Transient/ambiguous failures must not be classified as permanent rejection.
+    const throttled = Object.assign(new Error('slow down'), { name: 'ThrottlingException' });
+    const flaky = { send: async () => { throw throttled; } } as any;
+    await expect(new SqsJobQueue(flaky, 'https://q/jobs').send(msg)).rejects.toBe(throttled);
+
     await expect(new SqsJobQueue(ok, undefined).send(msg)).rejects.toBeInstanceOf(QueueRejectedError);
 
     await new SqsWorkerSignal(ok, 'https://q/cancel').requestCancel('j1');

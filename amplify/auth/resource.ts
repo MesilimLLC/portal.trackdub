@@ -1,4 +1,5 @@
 import { defineAuth, secret } from '@aws-amplify/backend';
+import { postAuthentication } from './post-authentication/resource';
 import { postConfirmation } from './post-confirmation/resource';
 import { preSignUp } from './pre-sign-up/resource';
 
@@ -55,5 +56,5 @@ export const auth = defineAuth({
     },
   },
   groups: ['admin'],
-  triggers: { preSignUp, postConfirmation },
+  triggers: { preSignUp, postConfirmation, postAuthentication },
 });

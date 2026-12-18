@@ -72,7 +72,7 @@ function logTransition(
  * status-ingest). A failure is logged, not thrown: the job is already terminal and
  * the transition must still count.
  */
-async function recordUsage(deps: ReconcileDeps, job: JobRow): Promise<void> {
+async function recordUsage(deps: ReconcileDeps, job: JobRow): Promise<boolean> {
   try {
     await deps.usage.createIfAbsent({
       id: job.id,
@@ -81,6 +81,7 @@ async function recordUsage(deps: ReconcileDeps, job: JobRow): Promise<void> {
       target: job.target,
       finalStatus: job.status,
     });
+    return true;
   } catch (e) {
     deps.log(
       redactForLog(
@@ -93,6 +94,7 @@ async function recordUsage(deps: ReconcileDeps, job: JobRow): Promise<void> {
         }),
       ),
     );
+    return false;
   }
 }
 
@@ -102,6 +104,7 @@ async function transition(
   job: JobRow,
   event: JobEvent,
   reason: string,
+  summary: ReconcileSummary,
 ): Promise<boolean> {
   const res = applyEvent({ status: job.status, failedByTimeout: job.failedByTimeout }, event);
   if (!res.ok) return false;
@@ -113,7 +116,9 @@ async function transition(
   });
   if (!upd.ok) return false; // someone else (status-ingest, cancel) moved it first
   logTransition(deps, job, event, job.status, res.next.status);
-  if (isTerminal(upd.job.status)) await recordUsage(deps, upd.job);
+  if (isTerminal(upd.job.status)) {
+    if (!(await recordUsage(deps, upd.job))) summary.errors++;
+  }
   return true;
 }
 
@@ -125,7 +130,8 @@ async function resendOrFail(
 ): Promise<void> {
   const pair = catalog.find((p) => p.source === job.source && p.target === job.target);
   if (!pair) {
-    if (await transition(deps, job, 'worker_failed', ENQUEUE_FAILED_REASON)) summary.failed++;
+    if (await transition(deps, job, 'worker_failed', ENQUEUE_FAILED_REASON, summary))
+      summary.failed++;
     return;
   }
   try {
@@ -133,7 +139,8 @@ async function resendOrFail(
     await deps.queue.send(buildJobMessage(job, pair));
   } catch (e) {
     if (e instanceof QueueRejectedError) {
-      if (await transition(deps, job, 'worker_failed', ENQUEUE_FAILED_REASON)) summary.failed++;
+      if (await transition(deps, job, 'worker_failed', ENQUEUE_FAILED_REASON, summary))
+        summary.failed++;
       return;
     }
     throw e;
@@ -159,7 +166,8 @@ async function reconcileJob(
     deadlines,
   );
   if (verdict === 'timeout') {
-    if (await transition(deps, job, 'deadline_exceeded', TIMEOUT_REASON)) summary.timedOut++;
+    if (await transition(deps, job, 'deadline_exceeded', TIMEOUT_REASON, summary))
+      summary.timedOut++;
     return;
   }
   if (

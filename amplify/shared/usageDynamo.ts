@@ -2,6 +2,7 @@ import {
   ConditionalCheckFailedException,
   DynamoDBClient,
   PutItemCommand,
+  UpdateItemCommand,
   type AttributeValue,
 } from '@aws-sdk/client-dynamodb';
 import type { UsagePort, UsageRecord } from './ports/usage';
@@ -38,6 +39,24 @@ export function dynamoUsagePort(
       } catch (e) {
         if (e instanceof ConditionalCheckFailedException) return false;
         throw e;
+      }
+    },
+    async setFinalStatus(id, finalStatus) {
+      try {
+        await client.send(
+          new UpdateItemCommand({
+            TableName: await tableName(),
+            Key: { id: { S: id } },
+            UpdateExpression: 'SET finalStatus = :s, updatedAt = :now',
+            ConditionExpression: 'attribute_exists(id)',
+            ExpressionAttributeValues: {
+              ':s': { S: finalStatus },
+              ':now': { S: now().toISOString() },
+            },
+          }),
+        );
+      } catch (e) {
+        if (!(e instanceof ConditionalCheckFailedException)) throw e;
       }
     },
   };

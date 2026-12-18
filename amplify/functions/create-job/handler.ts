@@ -24,6 +24,7 @@ import type {
   UpdateResult,
 } from '../../shared/ports/jobStore';
 import type { UploadStorePort } from '../../shared/ports/uploadStore';
+import { dynamoUsagePort } from '../../shared/usageDynamo';
 import { loadRuntimeConfig } from '../../shared/runtime-config';
 import { createHash } from 'node:crypto';
 import { createJob, type CreateJobConfigPort } from './handler-core';
@@ -39,10 +40,12 @@ const CONFIG_NAMES = [
   'APPCONFIG_ID',
   'ENTITLEMENT_TABLE',
   'UPLOAD_BUCKET',
+  'USAGE_TABLE',
 ] as const;
 
 const ddb = new DynamoDBClient({});
 const s3 = new S3Client({});
+const usagePort = dynamoUsagePort(async () => (await cfg()).USAGE_TABLE, ddb);
 
 type Item = Record<string, AttributeValue>;
 
@@ -419,6 +422,7 @@ export const handler = async (event: AppSyncEvent) => {
       config,
       clock: systemClock,
       newId: () => randomUUID(),
+      usage: usagePort,
     },
   );
   if (!result.ok) {

@@ -54,4 +54,14 @@ describe('getArtifactUrl core', () => {
       });
     }
   });
+
+  it('rejects an artifact whose key is outside the job prefix', async () => {
+    const jobs = new FakeJobStore();
+    await jobs.create({
+      ...row('succeeded'),
+      artifacts: [{ name: 'dub.mp4', key: 'runs/other/dub.mp4', sizeBytes: 10 }],
+    });
+    const r = await getArtifactUrl({ jobs, store: new FakeUploadStore() }, 'u1', 'j1', 'dub.mp4');
+    expect(r).toEqual({ ok: false, error: 'artifact_not_found' });
+  });
 });

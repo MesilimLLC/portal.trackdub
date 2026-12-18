@@ -22,6 +22,7 @@ export async function handlePostAuthentication(
   event: PostAuthenticationEvent,
   port: ProfilePort,
   now: () => Date = () => new Date(),
+  log?: (line: string) => void,
 ): Promise<PostAuthenticationEvent> {
   const { sub, email } = event.request.userAttributes;
   if (!sub) return event;
@@ -34,7 +35,9 @@ export async function handlePostAuthentication(
     });
   } catch {
     // A profile-store/SSM outage must not block every sign-in; profiles are
-    // provisioned lazily again on the next authentication.
+    // provisioned lazily again on the next authentication. Log without any
+    // event/profile data so persistent failures stay visible operationally.
+    log?.('post-authentication: profile_provision_failed');
   }
   return event;
 }

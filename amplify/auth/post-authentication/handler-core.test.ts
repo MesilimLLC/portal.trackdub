@@ -35,12 +35,21 @@ describe('post-authentication profile provisioning', () => {
       request: { userAttributes: { sub: 's2', email: 'b@c.co' } },
       response: {},
     };
+    const logs: string[] = [];
     await expect(
-      handlePostAuthentication(event, {
-        async createIfAbsent() {
-          throw new Error('dynamodb down');
+      handlePostAuthentication(
+        event,
+        {
+          async createIfAbsent() {
+            throw new Error('dynamodb down');
+          },
         },
-      }),
+        () => new Date('2025-01-01T00:00:00Z'),
+        (line) => logs.push(line),
+      ),
     ).resolves.toBe(event);
+    expect(logs).toEqual(['post-authentication: profile_provision_failed']);
+    expect(logs.join('\n')).not.toContain('b@c.co');
+    expect(logs.join('\n')).not.toContain('s2');
   });
 });

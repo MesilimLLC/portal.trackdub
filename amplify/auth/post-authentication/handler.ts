@@ -44,4 +44,4 @@ const profilePort: ProfilePort = {
 };
 
 export const handler = async (event: PostAuthenticationEvent): Promise<PostAuthenticationEvent> =>
-  handlePostAuthentication(event, profilePort);
+  handlePostAuthentication(event, profilePort, () => new Date(), (line) => console.warn(line));

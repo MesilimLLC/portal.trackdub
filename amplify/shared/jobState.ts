@@ -59,12 +59,16 @@ export function applyEvent(s: JobState, e: JobEvent): ApplyEventResult {
     case 'queued':
       if (e === 'worker_started') return to('running');
       if (e === 'user_cancel') return to('canceled');
+      // A stop signal can reach the worker before the cancel state commits.
+      if (e === 'worker_stopped') return to('canceled');
       if (e === 'worker_failed') return to('failed');
       if (e === 'deadline_exceeded') return to('failed', true);
       return INVALID;
     case 'running':
       if (e === 'worker_succeeded') return to('succeeded');
       if (e === 'worker_failed') return to('failed');
+      // A stop signal can reach the worker before the cancel state commits.
+      if (e === 'worker_stopped') return to('canceled');
       if (e === 'user_cancel') return to('cancel_requested');
       if (e === 'deadline_exceeded') return to('failed', true);
       return INVALID;

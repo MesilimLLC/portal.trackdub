@@ -65,6 +65,32 @@ describe('cancelJob core', () => {
     expect(usage.rows.size).toBe(0);
   });
 
+  it('returns success when worker_stopped wins the race after the stop signal', async () => {
+    const { jobs, signal, clock, usage } = await setup('queued', 'u1', {
+      enqueuedAt: new Date(1000),
+    });
+    const realUpdate = jobs.update.bind(jobs);
+    let first = true;
+    const racing = {
+      get: jobs.get.bind(jobs),
+      update: async (
+        id: string,
+        expected: JobRow['status'],
+        patch: Parameters<typeof realUpdate>[2],
+      ) => {
+        if (first) {
+          first = false;
+          // Simulate status-ingest applying worker_stopped before our update.
+          await jobs.update(id, 'queued', { status: 'canceled' });
+        }
+        return realUpdate(id, expected, patch);
+      },
+    };
+    const r = await cancelJob({ jobs: racing, signal, clock, usage }, 'u1', 'j1');
+    expect(r).toEqual({ ok: true, status: 'canceled' });
+    expect((await jobs.get('j1'))?.status).toBe('canceled');
+  });
+
   it.each(['succeeded', 'failed', 'canceled'] as const)(
     'rejects cancel on terminal status %s',
     async (status) => {

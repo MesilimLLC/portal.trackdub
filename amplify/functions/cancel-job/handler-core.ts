@@ -27,11 +27,18 @@ export async function cancelJob(
   callerSub: string,
   jobId: string,
 ): Promise<CancelJobResult> {
+  // True once this call has delivered a stop signal; if the worker's
+  // worker_stopped then wins the status race, a re-read finds the job canceled
+  // and the cancel is still a success for the caller.
+  let signaled = false;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const job = await deps.jobs.get(jobId);
     // A missing job and a foreign job look the same to the caller.
     if (!job || authorizeJobAccess(callerSub, job) !== 'allow') {
       return { ok: false, error: 'not_found' };
+    }
+    if (signaled && job.status === 'canceled') {
+      return { ok: true, status: 'canceled' };
     }
     // A previous attempt committed `cancel_requested` but failed to deliver the
     // signal. The status update is already done, so a retry only needs to send
@@ -62,6 +69,7 @@ export async function cancelJob(
     if (needsQueuedStop) {
       try {
         await deps.signal.requestCancel(jobId);
+        signaled = true;
       } catch {
         return { ok: false, error: 'signal_failed' };
       }

@@ -84,6 +84,17 @@ describe('Property 13: Job status state machine', () => {
     );
   });
 
+  it('accepts worker_stopped from queued/running (in-flight cancel window)', () => {
+    expect(applyEvent({ status: 'queued', failedByTimeout: false }, 'worker_stopped')).toEqual({
+      ok: true,
+      next: { status: 'canceled', failedByTimeout: false },
+    });
+    expect(applyEvent({ status: 'running', failedByTimeout: false }, 'worker_stopped')).toEqual({
+      ok: true,
+      next: { status: 'canceled', failedByTimeout: false },
+    });
+  });
+
   it('over arbitrary event sequences a terminal status is only left by a worker report replacing a timeout failure', () => {
     runProperty(
       fc.property(fc.array(eventArb, { maxLength: 30 }), (events) => {

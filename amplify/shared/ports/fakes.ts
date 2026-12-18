@@ -72,8 +72,9 @@ export class FakeIdempotency implements IdempotencyPort {
     return { created: true, jobId };
   }
 
-  async release(ownerSub: string, key: string): Promise<void> {
-    this.rows.delete(`${ownerSub}\u0000${key}`);
+  async release(ownerSub: string, key: string, jobId: string): Promise<void> {
+    const id = `${ownerSub}\u0000${key}`;
+    if (this.rows.get(id) === jobId) this.rows.delete(id);
   }
 }
 

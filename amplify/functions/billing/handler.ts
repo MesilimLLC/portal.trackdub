@@ -71,14 +71,22 @@ function deps(): BillingDeps {
   if (!portalUrl) throw new Error('missing_env:PORTAL_URL');
   let parsed: URL;
   try {
-    parsed = new URL(portalUrl);
+    parsed = new URL(portalUrl.trim());
   } catch {
     throw new Error('invalid_env:PORTAL_URL');
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+  if (
+    (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+    parsed.search !== '' ||
+    parsed.hash !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== ''
+  ) {
     throw new Error('invalid_env:PORTAL_URL');
   }
-  const base = portalUrl.replace(/\/$/, '');
+  // Build from normalized components so whitespace, query or fragment cannot
+  // leak into the redirect URLs Stripe receives.
+  const base = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
   return {
     stripe: new StripeSdkAdapter(key),
     profiles,

@@ -47,13 +47,15 @@ cfnIdentityPool.allowUnauthenticatedIdentities = false;
 // versions, and reject non-TLS requests.
 {
     const { cfnBucket } = backend.storage.resources.cfnResources;
-    const portalOrigins = (
-        process.env.PORTAL_ORIGINS ??
-        'http://localhost:3000,http://localhost:5173,https://portal.trackdub.com'
-    )
+    // Required per environment: shipping a shared localhost/production default
+    // would let production and preview deployments accept each other's origins.
+    const rawPortalOrigins = process.env.PORTAL_ORIGINS?.trim();
+    if (!rawPortalOrigins) throw new Error('missing_env:PORTAL_ORIGINS');
+    const portalOrigins = rawPortalOrigins
         .split(',')
         .map((origin) => origin.trim().replace(/\/$/, ''))
         .filter(Boolean);
+    if (portalOrigins.length === 0) throw new Error('invalid_env:PORTAL_ORIGINS');
 
     cfnBucket.publicAccessBlockConfiguration = {
         blockPublicAcls: true,
@@ -315,7 +317,10 @@ wire(
                 [Job.tableArn],
             ),
             allow(['dynamodb:Query'], [`${Job.tableArn}/index/byOwnerSub`]),
-            allow(['dynamodb:GetItem', 'dynamodb:PutItem'], [Idempotency.tableArn]),
+            allow(
+                ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'],
+                [Idempotency.tableArn],
+            ),
             allow(['dynamodb:Scan'], [LanguagePair.tableArn]),
             allow(['dynamodb:GetItem'], [AppConfig.tableArn, Entitlement.tableArn]),
             // Existence check on server-chosen upload keys only.

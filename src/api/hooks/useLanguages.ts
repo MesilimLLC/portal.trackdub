@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   getDataClient,
+  listAllPages,
   mapLanguagePairs,
-  unwrap,
   type Language,
   type LanguagePairRecord,
 } from "@/api/amplify-client";
@@ -19,13 +19,19 @@ export const languagePairKeys = {
   all: ["language-pairs"] as const,
 };
 
+async function listAllLanguagePairs(): Promise<LanguagePairRecord[]> {
+  return listAllPages<LanguagePairRecord>(
+    (nextToken) => getDataClient().models.LanguagePair.list({ limit: 1000, nextToken }),
+    "Failed to load languages.",
+  );
+}
+
 /** The authenticated LanguagePair catalog, with readiness per pair. */
 export function useLanguagePairs() {
   return useQuery({
     queryKey: languagePairKeys.all,
     queryFn: async (): Promise<LanguagePair[]> => {
-      const result = await getDataClient().models.LanguagePair.list({ limit: 1000 });
-      const records = unwrap<LanguagePairRecord[]>(result, "Failed to load languages.");
+      const records = await listAllLanguagePairs();
       return records.map((r) => ({
         source: r.source,
         target: r.target,
@@ -52,8 +58,7 @@ export function useLanguages() {
   return useQuery({
     queryKey: languageKeys.all,
     queryFn: async (): Promise<Language[]> => {
-      const result = await getDataClient().models.LanguagePair.list({ limit: 1000 });
-      const records = unwrap<LanguagePairRecord[]>(result, "Failed to load languages.");
+      const records = await listAllLanguagePairs();
       return mapLanguagePairs(records);
     },
     staleTime: 60 * 60 * 1000,

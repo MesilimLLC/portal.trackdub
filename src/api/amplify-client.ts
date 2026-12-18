@@ -24,7 +24,7 @@ export interface Job {
   progress: number | null;
   pipelineStage: string | null;
   errorMessage: string | null;
-  artifacts: Array<{ name: string; key: string }>;
+  artifacts: Array<{ name: string; key: string; sizeBytes: number }>;
 }
 
 export interface Language {
@@ -88,6 +88,8 @@ export interface ReserveUploadRecord {
 export type DataResult<T> = {
   data: T;
   errors?: Array<{ message?: string }> | null;
+  /** Present when the list result has more pages. */
+  nextToken?: string | null;
 };
 
 /** The operations the portal uses; mirrors the Amplify Gen 2 client surface. */
@@ -146,6 +148,26 @@ export function unwrap<T>(result: DataResult<T>, fallback: string): T {
   return result.data;
 }
 
+/** Follows `nextToken` until every page has been read. */
+export async function listAllPages<T>(
+  page: (nextToken?: string | null) => Promise<DataResult<T[]>>,
+  fallback: string,
+): Promise<T[]> {
+  const all: T[] = [];
+  const seen = new Set<string>();
+  let nextToken: string | null | undefined;
+  for (;;) {
+    const result = await page(nextToken);
+    const items = unwrap<T[]>(result, fallback);
+    if (Array.isArray(items)) all.push(...items);
+    const token = result.nextToken ?? null;
+    if (!token) return all;
+    if (seen.has(token)) throw new Error(fallback);
+    seen.add(token);
+    nextToken = token;
+  }
+}
+
 const STATUS_MAP: Record<BackendJobStatus, JobStatus> = {
   uploading: "Queued",
   queued: "Queued",
@@ -170,7 +192,11 @@ function uploadLabel(uploadKey: string): string | undefined {
 }
 
 export function mapAmplifyJob(record: JobRecord): Job {
-  const artifacts = (record.artifacts ?? []).map((a) => ({ name: a.name, key: a.key }));
+  const artifacts = (record.artifacts ?? []).map((a) => ({
+    name: a.name,
+    key: a.key,
+    sizeBytes: a.sizeBytes,
+  }));
   return {
     id: record.id,
     projectName:

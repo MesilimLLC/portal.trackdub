@@ -18,7 +18,8 @@ Amplify Hosting ignores `public/_redirects`, so the rewrite must be set on the a
 
 ## Per-branch environment variables and secrets
 
-- `PORTAL_ORIGINS`: comma-separated portal origins for the storage bucket CORS (production, staging, and the preview URL pattern).
+- `PORTAL_ORIGINS` (required): comma-separated portal origins for the storage bucket CORS (production, staging, and the preview URL pattern). Deployment fails fast if unset; there is no shared localhost/production default.
+- `PORTAL_CALLBACK_URLS`: comma-separated origins added to the Cognito OAuth callback and logout URLs (`amplify/auth/resource.ts`). Set it per branch so staging/preview social sign-in is accepted, e.g. `https://staging.portal.trackdub.com/,https://<branch>.amplifyapp.com/`. Localhost and production are always included. This is separate from `PORTAL_ORIGINS`, which configures S3 CORS.
 - `PORTAL_URL`: portal origin used by billing return URLs.
 - `JOB_QUEUE_ARN`, `STATUS_QUEUE_ARN`, `WORKER_CANCEL_QUEUE_ARN`, `WORKER_CANCEL_QUEUE_URL`: SnapSoft queue values, read at synth time.
 - Secrets (Hosting > Secrets, per branch): Google and Microsoft OIDC client IDs and secrets, `STRIPE_SECRET_KEY`, `STRIPE_ALLOWED_PRICE_IDS`, `STRIPE_WEBHOOK_SECRET`. See `amplify/README.md` for the Stripe mode rule: test keys everywhere except production.

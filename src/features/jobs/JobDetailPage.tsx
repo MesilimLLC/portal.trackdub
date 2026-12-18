@@ -28,6 +28,14 @@ function formatDuration(seconds: number | null | undefined): string {
   return remainMins > 0 ? `${hrs}h ${remainMins}m` : `${hrs}h`;
 }
 
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${Math.round(bytes)} B`;
+}
+
 function canCancel(status: JobStatus): boolean {
   return status === "Queued" || status === "Running";
 }
@@ -64,18 +72,16 @@ export function JobDetailPage() {
       const downloadUrl = unwrap(result, "Could not create a download link.");
       if (!downloadUrl) throw new Error("Could not create a download link.");
 
-      const response = await fetch(downloadUrl);
-      if (!response.ok) throw new Error(`Download failed (${response.status})`);
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
+      // Hand the short-lived URL straight to the browser instead of buffering
+      // the (potentially multi-GB) artifact into a Blob in memory.
       const a = document.createElement("a");
-      a.href = url;
+      a.href = downloadUrl;
       a.download = artifact.name || `${job?.projectName ?? "output"}.mp4`;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : "Failed to download file");
     } finally {
@@ -145,7 +151,7 @@ export function JobDetailPage() {
 
       {/* Status and Progress */}
       <Card>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {/* Status */}
           <div>
             <dt className="text-sm font-medium text-gray-500">Status</dt>
@@ -190,7 +196,7 @@ export function JobDetailPage() {
             <dt className="text-sm font-medium text-gray-500">Duration</dt>
             <dd className="mt-1 text-sm text-gray-900">{formatDuration(job.duration)}</dd>
           </div>
-        </div>
+        </dl>
 
         {/* Progress bar for Running jobs */}
         {job.status === "Running" && job.progress != null && (
@@ -249,8 +255,13 @@ export function JobDetailPage() {
           ) : (
             <ul className="divide-y divide-gray-100">
               {job.artifacts.map((artifact) => (
-                <li key={artifact.key} className="flex items-center justify-between py-2">
-                  <span className="text-sm text-gray-900">{artifact.name}</span>
+                <li key={artifact.key} className="flex items-center justify-between gap-4 py-2">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm text-gray-900">{artifact.name}</span>
+                    <span className="block text-xs text-gray-500">
+                      {formatBytes(artifact.sizeBytes)}
+                    </span>
+                  </span>
                   <Button
                     variant="primary"
                     size="sm"

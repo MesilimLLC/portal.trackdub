@@ -20,7 +20,7 @@ export function CreateJobPage() {
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const idempotencyKeyRef = useRef<string | null>(null);
+  const idempotencyKeyRef = useRef<{ key: string; signature: string } | null>(null);
 
   // Languages come from the authenticated Amplify LanguagePair catalog.
   const languagesQuery = useLanguagePairs();
@@ -76,7 +76,8 @@ export function CreateJobPage() {
   }, []);
 
   // Validation
-  const projectNameValid = projectName.length >= 1 && projectName.length <= 128;
+  const trimmedProjectName = projectName.trim();
+  const projectNameValid = trimmedProjectName.length >= 1 && trimmedProjectName.length <= 128;
   // A pair is valid only when the catalog lists it (experimental pairs may be submitted).
   const languagesDistinct =
     sourceLanguage !== "" &&
@@ -90,7 +91,9 @@ export function CreateJobPage() {
   // Computed validation messages
   const projectNameError = useMemo(() => {
     if (projectName.length === 0) return null; // Don't show error for empty (pristine)
-    if (projectName.length > 128) return "Project name must be 128 characters or fewer.";
+    const trimmed = projectName.trim();
+    if (trimmed.length === 0) return "Project name is required.";
+    if (trimmed.length > 128) return "Project name must be 128 characters or fewer.";
     return null;
   }, [projectName]);
 
@@ -110,12 +113,22 @@ export function CreateJobPage() {
       setSubmitError(null);
 
       try {
-        idempotencyKeyRef.current ??= crypto.randomUUID();
+        // Reuse the key only for an identical payload; an edited submission is
+        // a new job, not a retry of the old one.
+        const signature = JSON.stringify([
+          uploadId,
+          sourceLanguage,
+          targetLanguage,
+          projectName.trim(),
+        ]);
+        if (!idempotencyKeyRef.current || idempotencyKeyRef.current.signature !== signature) {
+          idempotencyKeyRef.current = { key: crypto.randomUUID(), signature };
+        }
         const result = await getDataClient().mutations.createJob({
           uploadId,
           source: sourceLanguage,
           target: targetLanguage,
-          idempotencyKey: idempotencyKeyRef.current,
+          idempotencyKey: idempotencyKeyRef.current.key,
           projectName: projectName.trim(),
         });
         const job = unwrap(result, "Could not create the job.");
@@ -165,6 +178,7 @@ export function CreateJobPage() {
                 : ""}
             {(capabilitiesQuery.isError || intakeCapabilitiesQuery.isError) && (
               <button
+                type="button"
                 className="ml-2 underline"
                 onClick={() => {
                   void capabilitiesQuery.refetch();

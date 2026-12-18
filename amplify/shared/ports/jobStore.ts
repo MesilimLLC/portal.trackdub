@@ -24,7 +24,9 @@ export type JobRow = {
   updatedAt?: Date;
 };
 
-export type JobPatch = Partial<Omit<JobRow, 'id' | 'ownerSub' | 'createdAt'>>;
+// Adapters own `updatedAt` (they always SET it themselves), so callers must not
+// pass it in a patch or the DynamoDB UpdateExpression would set it twice.
+export type JobPatch = Partial<Omit<JobRow, 'id' | 'ownerSub' | 'createdAt' | 'updatedAt'>>;
 
 export type UpdateResult = { ok: true; job: JobRow } | { ok: false; reason: 'not_found' | 'conflict' };
 

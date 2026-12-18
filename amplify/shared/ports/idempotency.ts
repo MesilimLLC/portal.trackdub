@@ -11,6 +11,7 @@ export interface IdempotencyPort {
   /**
    * Removes a claim whose job was never created, so a retry with the same key
    * can make progress instead of returning `idempotency_unresolved` forever.
+   * Scoped to `jobId`: a delayed release must not remove a newer claim.
    */
-  release(ownerSub: string, key: string): Promise<void>;
+  release(ownerSub: string, key: string, jobId: string): Promise<void>;
 }

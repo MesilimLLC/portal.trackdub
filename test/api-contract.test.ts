@@ -102,7 +102,9 @@ describe("portal API response contracts", () => {
     const job = mapAmplifyJob(amplifyJob);
     expect(job.duration).toBe(30);
     expect(job.completedAt).toBe(amplifyJob.finishedAt);
-    expect(job.artifacts).toEqual([{ name: "output.mp4", key: "runs/job-1/output.mp4" }]);
+    expect(job.artifacts).toEqual([
+      { name: "output.mp4", key: "runs/job-1/output.mp4", sizeBytes: 10 },
+    ]);
   });
 
   it("falls back to the upload id when projectName is missing", () => {

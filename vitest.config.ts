@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["test/**/*.test.ts", "amplify/**/*.test.ts"],
+    // UI tests (`.test.tsx`) opt into jsdom with a `// @vitest-environment jsdom` docblock.
+    include: ["test/**/*.test.{ts,tsx}", "amplify/**/*.test.ts"],
   },
 });

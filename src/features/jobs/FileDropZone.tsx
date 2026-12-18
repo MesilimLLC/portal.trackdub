@@ -44,6 +44,15 @@ export function isValidSize(size: number): boolean {
   return validateUpload({ contentType: MP4_CONTENT_TYPE, sizeBytes: size }).ok;
 }
 
+/**
+ * The declared MIME type, defaulting to video/mp4 when the browser leaves it
+ * empty (the extension was already validated). A non-empty, non-mp4 type is
+ * passed through so validateUpload rejects it.
+ */
+export function contentTypeOf(file: Pick<File, "type">): string {
+  return file.type.trim().toLowerCase() || MP4_CONTENT_TYPE;
+}
+
 export function FileDropZone({
   onUploadComplete,
   onUploadError,
@@ -65,7 +74,10 @@ export function FileDropZone({
       const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
       return `Unsupported file type "${ext}". Accepted: ${[...ALLOWED_EXTENSIONS].join(", ")}`;
     }
-    const check = validateUpload({ contentType: MP4_CONTENT_TYPE, sizeBytes: file.size });
+    const check = validateUpload({ contentType: contentTypeOf(file), sizeBytes: file.size });
+    if (!check.ok && check.reason === "type") {
+      return `Unsupported file type "${file.type || "unknown"}". Accepted: video/mp4.`;
+    }
     if (!check.ok && check.reason === "empty") return "The selected file is empty.";
     if (!check.ok) {
       return `File size (${formatFileSize(file.size)}) exceeds the ${formatFileSize(MAX_UPLOAD_BYTES)} limit.`;
@@ -81,7 +93,7 @@ export function FileDropZone({
       onUploadStart?.();
 
       try {
-        const response = await uploadMedia(file, setProgress, (xhr) => {
+        const response = await uploadMedia(file, contentTypeOf(file), setProgress, (xhr) => {
           xhrRef.current = xhr;
         });
         setUploaded(true);
@@ -259,6 +271,7 @@ export function FileDropZone({
             <Button
               variant="secondary"
               size="sm"
+              type="button"
               onClick={() => {
                 xhrRef.current?.abort();
                 setUploadError("Upload cancelled.");
@@ -292,11 +305,11 @@ export function FileDropZone({
           {!uploading && (
             <div className="flex gap-2">
               {selectedFile && (
-                <Button variant="secondary" size="sm" onClick={handleRetry}>
+                <Button variant="secondary" size="sm" type="button" onClick={handleRetry}>
                   Retry upload
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onClick={handleDiscard}>
+              <Button variant="secondary" size="sm" type="button" onClick={handleDiscard}>
                 Discard
               </Button>
             </div>

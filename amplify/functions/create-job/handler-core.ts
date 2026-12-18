@@ -81,7 +81,7 @@ export async function createJob(
   // must release it, otherwise the key points at a job that will never exist
   // and every retry returns `idempotency_unresolved`.
   const release = () =>
-    deps.idempotency.release(caller.sub, req.idempotencyKey).catch(() => undefined);
+    deps.idempotency.release(caller.sub, req.idempotencyKey, jobId).catch(() => undefined);
 
   const prepare = async (): Promise<
     { ok: true; job: JobRow; pair: LanguagePair } | { ok: false; error: CreateJobError }
@@ -166,7 +166,17 @@ export async function createJob(
   try {
     await deps.jobs.create(job);
   } catch (e) {
-    await release();
+    // A timeout/5xx after the PutItem committed is indistinguishable from a
+    // rejected write. Releasing the claim then would let a retry create a
+    // second job for the same key, so only release when the job is confirmed
+    // absent; if the check itself fails, keep the claim.
+    let absent = false;
+    try {
+      absent = (await deps.jobs.get(jobId)) === undefined;
+    } catch {
+      absent = false;
+    }
+    if (absent) await release();
     throw e;
   }
 

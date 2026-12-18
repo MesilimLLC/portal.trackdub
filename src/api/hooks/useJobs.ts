@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getDataClient,
+  listAllPages,
   mapAmplifyJob,
   unwrap,
   type Job,
   type JobRecord,
   type JobStatus,
 } from "@/api/amplify-client";
+import { apiJson, capabilitiesSchema } from "@/api/runtime";
 
 export type { Job, JobStatus };
 
@@ -25,8 +27,10 @@ export interface JobsListParams {
 
 /** Owner-scoped by the model's `ownerDefinedIn` authorization. */
 async function listJobs(): Promise<Job[]> {
-  const result = await getDataClient().models.Job.list({ limit: 500 });
-  const records = unwrap<JobRecord[]>(result, "Failed to load jobs.");
+  const records = await listAllPages<JobRecord>(
+    (nextToken) => getDataClient().models.Job.list({ limit: 500, nextToken }),
+    "Failed to load jobs.",
+  );
   return records
     .map(mapAmplifyJob)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -53,6 +57,7 @@ export function useJobLiveUpdates(): void {
   const queryClient = useQueryClient();
   useEffect(() => {
     let first = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let subscription: { unsubscribe(): void } | undefined;
     try {
       subscription = getDataClient()
@@ -64,7 +69,13 @@ export function useJobLiveUpdates(): void {
               first = false;
               return;
             }
-            void queryClient.invalidateQueries({ queryKey: jobKeys.all });
+            // Coalesce bursts of snapshots into one invalidation so a single
+            // change does not fan out into repeated full-list reads.
+            if (timer) return;
+            timer = setTimeout(() => {
+              timer = undefined;
+              void queryClient.invalidateQueries({ queryKey: jobKeys.all });
+            }, 200);
           },
           error: () => {
             // Fall back to the polling intervals on the queries.
@@ -73,7 +84,10 @@ export function useJobLiveUpdates(): void {
     } catch {
       // No subscription available (for example, signed out); polling still works.
     }
-    return () => subscription?.unsubscribe();
+    return () => {
+      if (timer) clearTimeout(timer);
+      subscription?.unsubscribe();
+    };
   }, [queryClient]);
 }
 
@@ -94,27 +108,21 @@ export function isTerminalStatus(status: JobStatus): boolean {
 
 type CapabilitiesResponse = {
   status?: string;
-  capabilities: {
-    jobIntake: boolean;
-    upload: boolean;
-    jobProcessing: boolean;
-    outputDownload: boolean;
+  capabilities?: {
+    jobIntake?: boolean;
+    upload?: boolean;
+    jobProcessing?: boolean;
+    outputDownload?: boolean;
   };
 };
 
 /**
- * The new backend has no separate worker-liveness endpoint yet. Treat a
- * readable AppConfig (authenticated read) as "backend reachable" and keep the
- * four capability flags on, so the portal no longer depends on the Worker
- * cookie session for this check.
+ * Capabilities come from the Worker health contract, the only real source of
+ * worker/upload/download readiness. A readable AppConfig row only proves auth
+ * and config are reachable, not that processing is available.
  */
 async function fetchCapabilities(): Promise<CapabilitiesResponse> {
-  const result = await getDataClient().models.AppConfig.get({ id: "global" });
-  unwrap(result, "Could not read app configuration.");
-  return {
-    status: "ready",
-    capabilities: { jobIntake: true, upload: true, jobProcessing: true, outputDownload: true },
-  };
+  return apiJson("/api/health", capabilitiesSchema);
 }
 
 export function useCapabilities() {
@@ -178,6 +186,8 @@ export function useJobsList(params: JobsListParams = {}) {
       const items = resolved.status ? jobs.filter((job) => job.status === resolved.status) : jobs;
       return { items, totalCount: items.length };
     },
+    refetchInterval: () =>
+      typeof document !== "undefined" && document.hidden ? false : FALLBACK_POLL_MS,
   });
 }
 

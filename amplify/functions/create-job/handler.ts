@@ -237,34 +237,52 @@ const idempotency: IdempotencyPort = {
   async createIfAbsent(ownerSub, key, jobId) {
     const table = (await cfg()).IDEMPOTENCY_TABLE;
     const id = createHash('sha256').update(`${ownerSub}\u0000${key}`).digest('hex');
-    const now = new Date().toISOString();
-    try {
-      await ddb.send(
-        new PutItemCommand({
-          TableName: table,
-          Item: {
-            id: { S: id },
-            jobId: { S: jobId },
-            createdAt: { S: now },
-            updatedAt: { S: now },
-            __typename: { S: 'Idempotency' },
-          },
-          ConditionExpression: 'attribute_not_exists(id)',
-        }),
-      );
-      return { created: true, jobId };
-    } catch (e) {
-      if (!(e instanceof ConditionalCheckFailedException)) throw e;
-      const out = await ddb.send(
-        new GetItemCommand({ TableName: table, Key: { id: { S: id } }, ConsistentRead: true }),
-      );
-      return { created: false, jobId: out.Item!.jobId!.S! };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const now = new Date().toISOString();
+      try {
+        await ddb.send(
+          new PutItemCommand({
+            TableName: table,
+            Item: {
+              id: { S: id },
+              jobId: { S: jobId },
+              createdAt: { S: now },
+              updatedAt: { S: now },
+              __typename: { S: 'Idempotency' },
+            },
+            ConditionExpression: 'attribute_not_exists(id)',
+          }),
+        );
+        return { created: true, jobId };
+      } catch (e) {
+        if (!(e instanceof ConditionalCheckFailedException)) throw e;
+        const out = await ddb.send(
+          new GetItemCommand({ TableName: table, Key: { id: { S: id } }, ConsistentRead: true }),
+        );
+        const existing = out.Item?.jobId?.S;
+        if (existing !== undefined) return { created: false, jobId: existing };
+        // The claim was released between the failed put and this read; retry.
+      }
     }
+    throw new Error('idempotency_claim_contended');
   },
-  async release(ownerSub, key) {
+  async release(ownerSub, key, jobId) {
     const table = (await cfg()).IDEMPOTENCY_TABLE;
     const id = createHash('sha256').update(`${ownerSub}\u0000${key}`).digest('hex');
-    await ddb.send(new DeleteItemCommand({ TableName: table, Key: { id: { S: id } } }));
+    try {
+      await ddb.send(
+        new DeleteItemCommand({
+          TableName: table,
+          Key: { id: { S: id } },
+          // Only remove this request's claim; a delayed release must not delete
+          // a newer claim written by another attempt.
+          ConditionExpression: 'jobId = :jobId',
+          ExpressionAttributeValues: { ':jobId': { S: jobId } },
+        }),
+      );
+    } catch (e) {
+      if (!(e instanceof ConditionalCheckFailedException)) throw e;
+    }
   },
 };
 

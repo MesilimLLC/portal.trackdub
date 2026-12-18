@@ -97,8 +97,9 @@ export class FakeUploadStore implements UploadStorePort {
     return `https://fake.s3/put/${input.key}?sig=fake`;
   }
 
-  async presignGet(key: string, expiresInSec: number): Promise<string> {
-    return `https://fake.s3/get/${key}?expires=${expiresInSec}&sig=fake`;
+  async presignGet(key: string, expiresInSec: number, downloadName?: string): Promise<string> {
+    const name = downloadName ? `&name=${encodeURIComponent(downloadName)}` : '';
+    return `https://fake.s3/get/${key}?expires=${expiresInSec}${name}&sig=fake`;
   }
 }
 

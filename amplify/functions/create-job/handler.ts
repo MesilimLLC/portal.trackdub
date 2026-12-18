@@ -260,6 +260,9 @@ const idempotency: IdempotencyPort = {
           new GetItemCommand({ TableName: table, Key: { id: { S: id } }, ConsistentRead: true }),
         );
         const existing = out.Item?.jobId?.S;
+        // An SDK retry after our own PutItem committed returns our own claim;
+        // that is success for this request, not another request's claim.
+        if (existing === jobId) return { created: true, jobId };
         if (existing !== undefined) return { created: false, jobId: existing };
         // The claim was released between the failed put and this read; retry.
       }

@@ -108,6 +108,18 @@ export class Sha256 {
   }
 
   digestHex(): string {
+    // Finalize a copy so calling digestHex() is idempotent and the hasher can
+    // still be updated afterwards.
+    const copy = new Sha256();
+    copy.h.set(this.h);
+    copy.buffer.set(this.buffer);
+    copy.w.set(this.w);
+    copy.bufferLen = this.bufferLen;
+    copy.totalBytes = this.totalBytes;
+    return copy.finishHex();
+  }
+
+  private finishHex(): string {
     const bits = this.totalBytes * 8;
     const hi = Math.floor(bits / 0x100000000) >>> 0;
     const lo = bits >>> 0;

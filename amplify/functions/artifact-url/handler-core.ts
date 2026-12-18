@@ -27,6 +27,6 @@ export async function getArtifactUrl(
   if (job.status !== 'succeeded') return { ok: false, error: 'not_succeeded' };
   const artifact = job.artifacts.find((a) => a.name === name);
   if (!artifact) return { ok: false, error: 'artifact_not_found' };
-  const url = await deps.store.presignGet(artifact.key, ARTIFACT_URL_TTL_SEC);
+  const url = await deps.store.presignGet(artifact.key, ARTIFACT_URL_TTL_SEC, artifact.name);
   return { ok: true, url, expiresInSec: ARTIFACT_URL_TTL_SEC };
 }

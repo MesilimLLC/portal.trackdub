@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import {
   getDataClient,
   listAllPages,
@@ -9,7 +10,7 @@ import {
   type JobRecord,
   type JobStatus,
 } from "@/api/amplify-client";
-import { apiJson, capabilitiesSchema } from "@/api/runtime";
+import { apiJson } from "@/api/runtime";
 
 export type { Job, JobStatus };
 
@@ -106,15 +107,18 @@ export function isTerminalStatus(status: JobStatus): boolean {
   return terminal.has(status);
 }
 
-type CapabilitiesResponse = {
-  status?: string;
-  capabilities?: {
-    jobIntake?: boolean;
-    upload?: boolean;
-    jobProcessing?: boolean;
-    outputDownload?: boolean;
-  };
-};
+// Strict: an incomplete/degraded health payload must fail closed (query error)
+// rather than defaulting missing flags to "available".
+const healthCapabilitiesSchema = z.object({
+  status: z.string().optional(),
+  capabilities: z.object({
+    jobIntake: z.boolean(),
+    upload: z.boolean(),
+    jobProcessing: z.boolean(),
+    outputDownload: z.boolean(),
+  }),
+});
+type CapabilitiesResponse = z.infer<typeof healthCapabilitiesSchema>;
 
 /**
  * Capabilities come from the Worker health contract, the only real source of
@@ -122,7 +126,7 @@ type CapabilitiesResponse = {
  * and config are reachable, not that processing is available.
  */
 async function fetchCapabilities(): Promise<CapabilitiesResponse> {
-  return apiJson("/api/health", capabilitiesSchema);
+  return apiJson("/api/health", healthCapabilitiesSchema);
 }
 
 export function useCapabilities() {

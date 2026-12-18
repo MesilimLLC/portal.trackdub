@@ -36,13 +36,27 @@ const jobs = {
 };
 
 const store = {
-  async presignGet(key: string, expiresInSec: number): Promise<string> {
+  async presignGet(key: string, expiresInSec: number, downloadName?: string): Promise<string> {
     const { ARTIFACT_BUCKET } = await config();
-    return getSignedUrl(s3, new GetObjectCommand({ Bucket: ARTIFACT_BUCKET, Key: key }), {
-      expiresIn: expiresInSec,
+    const command = new GetObjectCommand({
+      Bucket: ARTIFACT_BUCKET,
+      Key: key,
+      ...(downloadName
+        ? {
+            // Force a download even though the GET is cross-origin; the
+            // browser ignores the anchor's `download` attribute off-origin.
+            ResponseContentDisposition: `attachment; filename="${safeFileName(downloadName)}"`,
+          }
+        : {}),
     });
+    return getSignedUrl(s3, command, { expiresIn: expiresInSec });
   },
 };
+
+function safeFileName(name: string): string {
+  const base = name.replace(/[/\\]/g, '_').replace(/[^\w.\- ()[\]]+/g, '_').trim();
+  return base && base !== '.' && base !== '..' ? base.slice(0, 120) : 'download';
+}
 
 type AppSyncEvent = {
   arguments: { jobId: string; name: string };

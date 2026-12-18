@@ -9,5 +9,5 @@ export type PutPresignInput = {
 export interface UploadStorePort {
   headObject(key: string): Promise<{ exists: boolean; sizeBytes?: number }>;
   presignPut(input: PutPresignInput): Promise<string>;
-  presignGet(key: string, expiresInSec: number): Promise<string>;
+  presignGet(key: string, expiresInSec: number, downloadName?: string): Promise<string>;
 }

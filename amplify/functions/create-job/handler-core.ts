@@ -12,7 +12,7 @@ import type {
   UsagePort,
 } from '../../shared/ports';
 import { QueueRejectedError } from '../../shared/ports/jobQueue';
-import { userSafeMessage } from '../../shared/sanitize';
+import { redactForLog, userSafeMessage } from '../../shared/sanitize';
 import { ownsUploadKey, uploadKey } from '../../shared/upload';
 
 /** Reads the data createJob needs besides jobs: catalog, app config, entitlement. */
@@ -35,6 +35,8 @@ export type CreateJobDeps = {
   newId: () => string;
   /** Optional: records the terminal usage row when a queue rejection fails the job. */
   usage?: UsagePort;
+  /** Optional structured log sink for non-fatal failures. */
+  log?: (line: string) => void;
 };
 
 export type Caller = { sub: string; emailVerified: boolean };
@@ -196,16 +198,25 @@ export async function createJob(
       failureReason: userSafeMessage(QUEUE_FAILURE_REASON),
       finishedAt: deps.clock.now(),
     });
-    // The job is terminal and no worker event will arrive: record usage here.
-    await deps.usage
-      ?.createIfAbsent({
-        id: job.id,
-        ownerSub: job.ownerSub,
-        source: job.source,
-        target: job.target,
-        finalStatus: status,
-      })
-      .catch(() => undefined);
+    // Only record usage when this transition won; a concurrent cancel that won
+    // the conditional update records its own terminal status.
+    if (upd.ok) {
+      await deps.usage
+        ?.createIfAbsent({
+          id: job.id,
+          ownerSub: job.ownerSub,
+          source: job.source,
+          target: job.target,
+          finalStatus: status,
+        })
+        .catch((e) => {
+          deps.log?.(
+            redactForLog(
+              `usage_record_failed:${job.id}:${e instanceof Error ? e.message : String(e)}`,
+            ),
+          );
+        });
+    }
     return { ok: true, job: upd.ok ? upd.job : { ...job, status } };
   }
 

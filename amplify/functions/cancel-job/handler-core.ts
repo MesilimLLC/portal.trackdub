@@ -1,5 +1,6 @@
 import { authorizeJobAccess } from '../../shared/authz';
 import { applyEvent, type JobStatus } from '../../shared/jobState';
+import { redactForLog } from '../../shared/sanitize';
 import type { ClockPort } from '../../shared/ports/clock';
 import type { JobStorePort } from '../../shared/ports/jobStore';
 import type { UsagePort } from '../../shared/ports/usage';
@@ -11,6 +12,8 @@ export type CancelJobDeps = {
   clock: ClockPort;
   /** Optional: records the terminal usage row when canceling a queued job. */
   usage?: UsagePort;
+  /** Optional structured log sink for non-fatal failures. */
+  log?: (line: string) => void;
 };
 
 export type CancelJobResult =
@@ -51,6 +54,18 @@ export async function cancelJob(
       t.next.status === 'canceled'
         ? { status: t.next.status, finishedAt: deps.clock.now() }
         : { status: t.next.status };
+    // A queued job may already have an SQS message in flight. Deliver the stop
+    // signal before committing the terminal state so a failure stays retryable
+    // (the job is still queued if the signal cannot be sent).
+    const needsQueuedStop =
+      job.status === 'queued' && t.next.status === 'canceled' && job.enqueuedAt !== undefined;
+    if (needsQueuedStop) {
+      try {
+        await deps.signal.requestCancel(jobId);
+      } catch {
+        return { ok: false, error: 'signal_failed' };
+      }
+    }
     const res = await deps.jobs.update(jobId, job.status, patch);
     if (!res.ok) {
       if (res.reason === 'not_found') return { ok: false, error: 'not_found' };
@@ -72,12 +87,13 @@ export async function cancelJob(
           target: job.target,
           finalStatus: 'canceled',
         })
-        .catch(() => undefined);
-      // A queued job may already have an SQS message in flight; best-effort
-      // stop signal so the worker does not start work for a canceled job.
-      if (job.status === 'queued' && job.enqueuedAt) {
-        await deps.signal.requestCancel(jobId).catch(() => undefined);
-      }
+        .catch((e) => {
+          deps.log?.(
+            redactForLog(
+              `usage_record_failed:${job.id}:${e instanceof Error ? e.message : String(e)}`,
+            ),
+          );
+        });
     }
     return { ok: true, status: t.next.status };
   }

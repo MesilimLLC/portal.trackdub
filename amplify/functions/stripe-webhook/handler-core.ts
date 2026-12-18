@@ -76,23 +76,6 @@ function mapSubscription(id: string, type: string, created: number, o: Obj): Map
   return { customerId, event: { id, created, type, subscriptionId, status, plan, periodEnd } };
 }
 
-function mapInvoice(id: string, type: string, created: number, o: Obj): MappedEvent | undefined {
-  const customerId = idOf(o.customer);
-  const parentSub = obj(obj(o.parent)?.subscription_details)?.subscription;
-  const subscriptionId = idOf(o.subscription) ?? idOf(parentSub);
-  if (!customerId || !subscriptionId) return undefined; // not a subscription invoice
-  const line = obj((Array.isArray(obj(o.lines)?.data) ? (obj(o.lines)!.data as unknown[]) : [])[0]);
-  const priceDetails = obj(obj(line?.pricing)?.price_details);
-  const plan = idOf(obj(line?.price)) ?? str(priceDetails?.price);
-  const periodEnd = num(obj(line?.period)?.end);
-  // An invoice is not authoritative for subscription state: an old invoice
-  // paid after customer.subscription.deleted must not restore entitlement.
-  // Subscription events carry the live status.
-  if (type === 'invoice.paid') return undefined;
-  const status = 'past_due';
-  return { customerId, event: { id, created, type, subscriptionId, status, plan, periodEnd } };
-}
-
 /** Maps a verified Stripe event to the entitlement-relevant subset; undefined means "not ours". */
 export function mapStripeEvent(raw: unknown): MappedEvent | undefined {
   const e = obj(raw);
@@ -101,10 +84,10 @@ export function mapStripeEvent(raw: unknown): MappedEvent | undefined {
   const created = num(e?.created);
   const object = obj(obj(e?.data)?.object);
   if (!e || !id || !type || created === undefined || !object) return undefined;
+  // Subscription events are the only authoritative source of entitlement state.
+  // Invoice events are ignored: an old invoice (paid or failed) arriving after
+  // a newer subscription event must not restore or revoke entitlement.
   if (SUBSCRIPTION_EVENTS.includes(type)) return mapSubscription(id, type, created, object);
-  if (type === 'invoice.paid' || type === 'invoice.payment_failed') {
-    return mapInvoice(id, type, created, object);
-  }
   return undefined;
 }
 

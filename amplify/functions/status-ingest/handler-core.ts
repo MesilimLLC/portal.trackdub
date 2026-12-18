@@ -33,6 +33,7 @@ function buildPatch(
   job: JobRow,
   now: Date,
   artifactPrefix?: string,
+  log?: (line: string) => void,
 ): JobPatch {
   const patch: JobPatch = { status: next.status, failedByTimeout: next.failedByTimeout };
   switch (ev.event) {
@@ -40,10 +41,18 @@ function buildPatch(
       patch.startedAt = job.startedAt ?? now;
       break;
     case 'worker_succeeded':
-      // Only accept artifacts under this job's own prefix.
-      patch.artifacts = (ev.artifacts ?? []).filter((a) =>
-        isJobScopedArtifactKey(job.id, a.key, artifactPrefix),
-      );
+      // Only accept artifacts under this job's own prefix. Log when a non-empty
+      // list is filtered down so a prefix mismatch is visible instead of silent.
+      {
+        const raw = ev.artifacts ?? [];
+        const scoped = raw.filter((a) => isJobScopedArtifactKey(job.id, a.key, artifactPrefix));
+        if (scoped.length < raw.length) {
+          log?.(
+            `status-ingest: dropped ${raw.length - scoped.length} artifact(s) outside job prefix for ${job.id}`,
+          );
+        }
+        patch.artifacts = scoped;
+      }
       patch.finishedAt = now;
       // A late success replaces a timeout failure: drop the timeout reason.
       patch.failureReason = undefined;
@@ -90,7 +99,7 @@ async function applyToJob(ev: WorkerStatusEvent, deps: StatusIngestDeps): Promis
       if (isTerminal(job.status) && !job.failedByTimeout) await recordUsage(job, deps);
       return 'ignored';
     }
-    const patch = buildPatch(ev, res.next, job, deps.clock.now(), deps.artifactPrefix);
+    const patch = buildPatch(ev, res.next, job, deps.clock.now(), deps.artifactPrefix, log);
     const upd = await deps.store.update(job.id, job.status, patch);
     if (!upd.ok) {
       if (upd.reason === 'not_found') return 'ignored';

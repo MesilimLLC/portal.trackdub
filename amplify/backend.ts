@@ -454,8 +454,12 @@ wire(
         'StripeWebhook',
         ['STRIPEEVENT_TABLE', 'USERPROFILE_TABLE', 'USERPROFILE_CUSTOMER_INDEX', 'ENTITLEMENT_TABLE'],
         [
-            // DeleteItem releases a claim when processing fails after it, so Stripe's retry runs.
-            allow(['dynamodb:PutItem', 'dynamodb:DeleteItem'], [StripeEvent.tableArn]),
+            // Claim/release/lease: PutItem claims, DeleteItem releases on
+            // failure, GetItem/UpdateItem read and reclaim stale leases or mark done.
+            allow(
+                ['dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:UpdateItem'],
+                [StripeEvent.tableArn],
+            ),
             allow(['dynamodb:Query'], [`${Profiles.tableArn}/index/${USERPROFILE_CUSTOMER_INDEX}`]),
             allow(
                 ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem'],

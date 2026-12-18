@@ -54,6 +54,17 @@ describe('cancelJob core', () => {
     expect(usage.rows.get('j1')?.finalStatus).toBe('canceled');
   });
 
+  it('leaves an enqueued queued job queued when the stop signal fails', async () => {
+    const { jobs, signal, clock, usage } = await setup('queued', 'u1', {
+      enqueuedAt: new Date(1000),
+    });
+    signal.failing = true;
+    const r = await cancelJob({ jobs, signal, clock, usage }, 'u1', 'j1');
+    expect(r).toEqual({ ok: false, error: 'signal_failed' });
+    expect((await jobs.get('j1'))?.status).toBe('queued');
+    expect(usage.rows.size).toBe(0);
+  });
+
   it.each(['succeeded', 'failed', 'canceled'] as const)(
     'rejects cancel on terminal status %s',
     async (status) => {

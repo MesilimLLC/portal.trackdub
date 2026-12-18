@@ -102,7 +102,7 @@ export const handler = async (event: AppSyncEvent): Promise<string> => {
   const sub = event.identity?.sub;
   if (!sub) throw new Error('unauthorized');
   const res = await cancelJob(
-    { jobs, signal, clock: systemClock, usage: usagePort },
+    { jobs, signal, clock: systemClock, usage: usagePort, log: (line) => console.warn(line) },
     sub,
     event.arguments.jobId,
   );

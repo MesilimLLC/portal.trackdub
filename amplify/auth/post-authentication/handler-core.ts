@@ -25,11 +25,16 @@ export async function handlePostAuthentication(
 ): Promise<PostAuthenticationEvent> {
   const { sub, email } = event.request.userAttributes;
   if (!sub) return event;
-  await port.createIfAbsent({
-    id: sub,
-    ownerSub: sub,
-    email: (email ?? '').trim().toLowerCase(),
-    createdAt: now().toISOString(),
-  });
+  try {
+    await port.createIfAbsent({
+      id: sub,
+      ownerSub: sub,
+      email: (email ?? '').trim().toLowerCase(),
+      createdAt: now().toISOString(),
+    });
+  } catch {
+    // A profile-store/SSM outage must not block every sign-in; profiles are
+    // provisioned lazily again on the next authentication.
+  }
   return event;
 }

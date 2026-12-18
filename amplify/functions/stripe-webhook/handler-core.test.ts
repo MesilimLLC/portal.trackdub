@@ -149,7 +149,7 @@ describe('stripe-webhook core', () => {
     expect(f.claimed.size).toBe(0);
   });
 
-  it('maps invoice.payment_failed to a past_due, non-entitled state keeping the plan', async () => {
+  it('ignores invoice.payment_failed so an invoice cannot revoke an active entitlement', async () => {
     const f = fakes();
     await post(f.deps, subEvent('evt_1', NOW - 10, 'active'));
     const inv = JSON.stringify({
@@ -158,10 +158,12 @@ describe('stripe-webhook core', () => {
       created: NOW,
       data: { object: { customer: 'cus_1', subscription: 'sub_1', lines: { data: [] } } },
     });
-    await post(f.deps, inv);
+    const r = await post(f.deps, inv);
+    expect(r.body).toBe('ignored');
     expect(f.rows.get('user-1')).toMatchObject({
-      status: 'past_due',
-      allowsJobs: false,
+      status: 'active',
+      allowsJobs: true,
+      lastEventId: 'evt_1',
       plan: 'price_pro',
     });
   });

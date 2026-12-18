@@ -423,6 +423,7 @@ export const handler = async (event: AppSyncEvent) => {
       clock: systemClock,
       newId: () => randomUUID(),
       usage: usagePort,
+      log: (line) => console.warn(line),
     },
   );
   if (!result.ok) {

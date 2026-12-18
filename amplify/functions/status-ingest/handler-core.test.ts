@@ -124,16 +124,19 @@ describe('status-ingest core', () => {
   it('drops artifacts outside the job prefix', async () => {
     const t = await setup(job({ status: 'running' }));
     const ok = { name: 'ok.mp4', key: 'runs/j1/ok.mp4', sizeBytes: 1 };
+    const dots = { name: 'dots..mp4', key: 'runs/j1/dots..mp4', sizeBytes: 1 };
     await t.send({
       jobId: 'j1',
       event: 'worker_succeeded',
       artifacts: [
         ok,
+        dots,
         { name: 'other.mp4', key: 'runs/other/other.mp4', sizeBytes: 1 },
         { name: 'trav.mp4', key: 'runs/j1/../other/x.mp4', sizeBytes: 1 },
       ],
     });
-    expect((await t.store.get('j1'))!.artifacts).toEqual([ok]);
+    expect((await t.store.get('j1'))!.artifacts).toEqual([ok, dots]);
+    expect(t.logs.join('\n')).toContain('dropped 2 artifact(s)');
   });
 
   it('late failure replaces the timeout reason', async () => {

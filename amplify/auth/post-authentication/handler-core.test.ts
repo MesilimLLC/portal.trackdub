@@ -28,4 +28,19 @@ describe('post-authentication profile provisioning', () => {
       },
     ]);
   });
+
+  it('does not fail sign-in when the profile store is unavailable', async () => {
+    const event = {
+      triggerSource: 'PostAuthentication_Authentication',
+      request: { userAttributes: { sub: 's2', email: 'b@c.co' } },
+      response: {},
+    };
+    await expect(
+      handlePostAuthentication(event, {
+        async createIfAbsent() {
+          throw new Error('dynamodb down');
+        },
+      }),
+    ).resolves.toBe(event);
+  });
 });

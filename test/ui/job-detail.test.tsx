@@ -81,7 +81,7 @@ describe("JobDetailPage", () => {
     getJob.mockResolvedValue({ data: record() });
     renderPage();
     expect(await screen.findByText("dubbed.mp4")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^download$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^download dubbed\.mp4$/i })).toBeTruthy();
   });
 
   it("shows the artifact card but no download action when the list is empty", async () => {

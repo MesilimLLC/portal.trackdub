@@ -265,6 +265,7 @@ export function JobDetailPage() {
                   <Button
                     variant="primary"
                     size="sm"
+                    aria-label={`Download ${artifact.name}`}
                     onClick={() => void handleDownload(artifact)}
                     loading={isDownloading === artifact.name}
                     disabled={isDownloading !== null}

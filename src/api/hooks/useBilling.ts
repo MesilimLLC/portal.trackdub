@@ -161,8 +161,7 @@ async function fetchSubscription(): Promise<SubscriptionResponse> {
   const { data, error } = await api.GET("/api/billing/subscriptions");
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to fetch subscription",
+      (error as unknown as { message?: string })?.message ?? "Failed to fetch subscription",
     );
   }
   return mapSubscription(data as unknown as SubscriptionApiDto);
@@ -171,10 +170,7 @@ async function fetchSubscription(): Promise<SubscriptionResponse> {
 async function fetchBillingUsage(): Promise<BillingUsageResponse> {
   const { data, error } = await api.GET("/api/billing/usage");
   if (error) {
-    throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to fetch usage",
-    );
+    throw new Error((error as unknown as { message?: string })?.message ?? "Failed to fetch usage");
   }
   return mapUsageSummary(data as unknown as UsageSummaryApiDto);
 }
@@ -183,8 +179,7 @@ async function fetchDailyUsage(): Promise<DailyUsageResponse> {
   const { data, error } = await api.GET("/api/billing/usage");
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to fetch daily usage",
+      (error as unknown as { message?: string })?.message ?? "Failed to fetch daily usage",
     );
   }
   return mapDailyUsage(data as unknown as UsageSummaryApiDto);
@@ -204,8 +199,7 @@ async function fetchInvoices(params: {
   });
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to fetch invoices",
+      (error as unknown as { message?: string })?.message ?? "Failed to fetch invoices",
     );
   }
   return mapInvoices(data as unknown as InvoicesApiDto, params.limit);
@@ -215,8 +209,7 @@ async function cancelSubscription(): Promise<void> {
   const { error } = await api.DELETE("/api/billing/subscriptions");
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to cancel subscription",
+      (error as unknown as { message?: string })?.message ?? "Failed to cancel subscription",
     );
   }
 }

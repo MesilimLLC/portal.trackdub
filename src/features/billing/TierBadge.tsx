@@ -6,8 +6,8 @@ export interface TierBadgeProps {
 }
 
 const tierConfig: Record<Tier, { label: string; color: string; bg: string }> = {
-  free:       { label: "FREE",       color: "#6b6b5e", bg: "#f0ede8" },
-  pro:        { label: "PRO",        color: "#7a5c00", bg: "#fef3c7" },
+  free: { label: "FREE", color: "#6b6b5e", bg: "#f0ede8" },
+  pro: { label: "PRO", color: "#7a5c00", bg: "#fef3c7" },
   enterprise: { label: "ENTERPRISE", color: "#3a2e1a", bg: "#e8dcc8" },
 };
 

@@ -67,16 +67,10 @@ export function ConfirmDialog({
       className="fixed inset-0 z-50 m-auto w-full max-w-md rounded-lg border-none bg-white p-0 shadow-xl backdrop:bg-black/50"
     >
       <div className="p-6">
-        <h2
-          id="confirm-dialog-title"
-          className="text-lg font-semibold text-gray-900"
-        >
+        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-gray-900">
           {title}
         </h2>
-        <p
-          id="confirm-dialog-message"
-          className="mt-2 text-sm text-gray-600"
-        >
+        <p id="confirm-dialog-message" className="mt-2 text-sm text-gray-600">
           {message}
         </p>
         <div className="mt-6 flex justify-end gap-3">

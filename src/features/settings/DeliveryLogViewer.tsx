@@ -71,11 +71,7 @@ export function DeliveryLogViewer({ webhookId }: DeliveryLogViewerProps) {
   const deliveries = data?.pages.flatMap((page) => page.items) ?? [];
 
   if (deliveries.length === 0) {
-    return (
-      <p className="text-sm text-gray-500 py-2">
-        No delivery history yet.
-      </p>
-    );
+    return <p className="text-sm text-gray-500 py-2">No delivery history yet.</p>;
   }
 
   return (
@@ -84,22 +80,27 @@ export function DeliveryLogViewer({ webhookId }: DeliveryLogViewerProps) {
         <table className="w-full text-sm" role="table">
           <thead>
             <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-              <th className="pb-2 pr-3" scope="col">Event Type</th>
-              <th className="pb-2 pr-3" scope="col">Status</th>
-              <th className="pb-2 pr-3" scope="col">HTTP Code</th>
-              <th className="pb-2 pr-3" scope="col">Attempts</th>
-              <th className="pb-2" scope="col">Timestamp</th>
+              <th className="pb-2 pr-3" scope="col">
+                Event Type
+              </th>
+              <th className="pb-2 pr-3" scope="col">
+                Status
+              </th>
+              <th className="pb-2 pr-3" scope="col">
+                HTTP Code
+              </th>
+              <th className="pb-2 pr-3" scope="col">
+                Attempts
+              </th>
+              <th className="pb-2" scope="col">
+                Timestamp
+              </th>
             </tr>
           </thead>
           <tbody>
             {deliveries.map((delivery) => (
-              <tr
-                key={delivery.id}
-                className="border-b border-gray-100 last:border-b-0"
-              >
-                <td className="py-2 pr-3 font-mono text-xs text-gray-900">
-                  {delivery.eventType}
-                </td>
+              <tr key={delivery.id} className="border-b border-gray-100 last:border-b-0">
+                <td className="py-2 pr-3 font-mono text-xs text-gray-900">{delivery.eventType}</td>
                 <td className="py-2 pr-3">
                   <span
                     className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${getStatusClass(delivery.delivered, delivery.nextRetryAt)}`}
@@ -107,12 +108,8 @@ export function DeliveryLogViewer({ webhookId }: DeliveryLogViewerProps) {
                     {getStatusLabel(delivery.delivered, delivery.nextRetryAt)}
                   </span>
                 </td>
-                <td className="py-2 pr-3 text-xs text-gray-700">
-                  {delivery.httpStatus || "—"}
-                </td>
-                <td className="py-2 pr-3 text-xs text-gray-700">
-                  {delivery.attempts}
-                </td>
+                <td className="py-2 pr-3 text-xs text-gray-700">{delivery.httpStatus || "—"}</td>
+                <td className="py-2 pr-3 text-xs text-gray-700">{delivery.attempts}</td>
                 <td className="py-2 text-xs text-gray-600">
                   {formatTimestamp(delivery.firstAttemptAt)}
                 </td>

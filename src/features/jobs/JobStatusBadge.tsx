@@ -6,10 +6,10 @@ export interface JobStatusBadgeProps {
 }
 
 const statusConfig: Record<JobStatus, { label: string; dot: string; color: string }> = {
-  Queued:    { label: "QUEUED",    dot: "#b8860b", color: "#7a5c00" },
-  Running:   { label: "RUNNING",   dot: "#2563eb", color: "#1d4ed8" },
-  Completed: { label: "DONE",      dot: "#16a34a", color: "#15803d" },
-  Failed:    { label: "FAILED",    dot: "#dc2626", color: "#b91c1c" },
+  Queued: { label: "QUEUED", dot: "#b8860b", color: "#7a5c00" },
+  Running: { label: "RUNNING", dot: "#2563eb", color: "#1d4ed8" },
+  Completed: { label: "DONE", dot: "#16a34a", color: "#15803d" },
+  Failed: { label: "FAILED", dot: "#dc2626", color: "#b91c1c" },
   Cancelled: { label: "CANCELLED", dot: "#9ca3af", color: "#6b7280" },
 };
 

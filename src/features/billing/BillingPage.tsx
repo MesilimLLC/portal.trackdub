@@ -45,7 +45,11 @@ function SubscriptionSection() {
   };
 
   if (isLoading) {
-    return <Card title="Subscription"><LoadingSpinner message="Loading subscription..." /></Card>;
+    return (
+      <Card title="Subscription">
+        <LoadingSpinner message="Loading subscription..." />
+      </Card>
+    );
   }
 
   if (isError) {
@@ -61,7 +65,8 @@ function SubscriptionSection() {
   if (!data || !usage) return null;
 
   const { minutesUsed, minutesIncluded } = usage;
-  const usagePercent = minutesIncluded > 0 ? Math.min((minutesUsed / minutesIncluded) * 100, 100) : 0;
+  const usagePercent =
+    minutesIncluded > 0 ? Math.min((minutesUsed / minutesIncluded) * 100, 100) : 0;
   const isOver = minutesUsed > minutesIncluded;
 
   return (
@@ -69,17 +74,30 @@ function SubscriptionSection() {
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-xs" style={{ color: "#8a8a82" }}>Current plan</span>
+            <span className="text-xs" style={{ color: "#8a8a82" }}>
+              Current plan
+            </span>
             <TierBadge tier={data.tier} />
           </div>
           <div className="flex gap-2">
             {(data.tier === "free" || data.tier === "pro") && (
-              <Button size="sm" onClick={() => upgrade.mutate()} loading={upgrade.isPending} disabled={upgrade.isPending}>
+              <Button
+                size="sm"
+                onClick={() => upgrade.mutate()}
+                loading={upgrade.isPending}
+                disabled={upgrade.isPending}
+              >
                 Upgrade
               </Button>
             )}
             {(data.tier === "pro" || data.tier === "enterprise") && (
-              <Button variant="secondary" size="sm" onClick={() => downgrade.mutate()} loading={downgrade.isPending} disabled={downgrade.isPending}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => downgrade.mutate()}
+                loading={downgrade.isPending}
+                disabled={downgrade.isPending}
+              >
                 Downgrade
               </Button>
             )}
@@ -99,7 +117,12 @@ function SubscriptionSection() {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: "#8a8a82" }}>Minutes used</span>
+            <span
+              className="text-[10px] font-semibold uppercase tracking-widest"
+              style={{ color: "#8a8a82" }}
+            >
+              Minutes used
+            </span>
             <span className="font-mono text-xs font-semibold" style={{ color: "#1c1c1a" }}>
               {minutesUsed} / {minutesIncluded}
             </span>
@@ -133,13 +156,20 @@ function UsageSection() {
   const { data, isLoading, isError, error, refetch } = useDailyUsage();
 
   if (isLoading) {
-    return <Card title="Daily Usage"><LoadingSpinner message="Loading usage data..." /></Card>;
+    return (
+      <Card title="Daily Usage">
+        <LoadingSpinner message="Loading usage data..." />
+      </Card>
+    );
   }
 
   if (isError) {
     return (
       <Card title="Daily Usage">
-        <ErrorState message={error?.message ?? "Failed to load usage data"} onRetry={() => void refetch()} />
+        <ErrorState
+          message={error?.message ?? "Failed to load usage data"}
+          onRetry={() => void refetch()}
+        />
       </Card>
     );
   }

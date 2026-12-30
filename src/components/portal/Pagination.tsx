@@ -18,10 +18,7 @@ export function Pagination({
   const pages = getVisiblePages(currentPage, totalPages);
 
   return (
-    <nav
-      aria-label="Pagination"
-      className={`flex items-center justify-between ${className}`}
-    >
+    <nav aria-label="Pagination" className={`flex items-center justify-between ${className}`}>
       {totalCount !== undefined && (
         <p className="text-sm text-gray-500">
           {totalCount} {totalCount === 1 ? "result" : "results"}
@@ -75,10 +72,7 @@ export function Pagination({
   );
 }
 
-function getVisiblePages(
-  current: number,
-  total: number,
-): (number | "ellipsis")[] {
+function getVisiblePages(current: number, total: number): (number | "ellipsis")[] {
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
   }

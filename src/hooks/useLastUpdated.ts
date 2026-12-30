@@ -30,7 +30,7 @@ export function useLastUpdated(isRefetching: boolean) {
             day: "numeric",
             hour: "2-digit",
             minute: "2-digit",
-          })
+          }),
         );
       }
     };

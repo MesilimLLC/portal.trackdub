@@ -15,7 +15,10 @@ export function ActiveJobsCard({ count }: ActiveJobsCardProps) {
     <Card title="Active Jobs">
       <div className="space-y-4">
         <div className="flex items-baseline gap-2">
-          <span className="font-mono text-5xl font-bold" style={{ color: "#1c1c1a", letterSpacing: "-0.03em" }}>
+          <span
+            className="font-mono text-5xl font-bold"
+            style={{ color: "#1c1c1a", letterSpacing: "-0.03em" }}
+          >
             {count}
           </span>
           <span className="text-xs" style={{ color: "#8a8a82" }}>
@@ -35,7 +38,10 @@ export function ActiveJobsCard({ count }: ActiveJobsCardProps) {
                   {job.projectName}
                 </span>
                 {job.progress !== null && (
-                  <span className="ml-2 shrink-0 font-mono text-[10px]" style={{ color: "#8a8a82" }}>
+                  <span
+                    className="ml-2 shrink-0 font-mono text-[10px]"
+                    style={{ color: "#8a8a82" }}
+                  >
                     {job.progress}%
                   </span>
                 )}

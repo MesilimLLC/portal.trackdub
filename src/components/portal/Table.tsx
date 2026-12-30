@@ -41,10 +41,7 @@ export function Table<T>({
 
   return (
     <div className={`overflow-x-auto ${className}`}>
-      <table
-        className="min-w-full divide-y divide-gray-200"
-        aria-label={ariaLabel}
-      >
+      <table className="min-w-full divide-y divide-gray-200" aria-label={ariaLabel}>
         <thead className="bg-gray-50">
           <tr>
             {columns.map((col) => (
@@ -60,10 +57,7 @@ export function Table<T>({
         </thead>
         <tbody className="divide-y divide-gray-200 bg-white">
           {data.map((item, idx) => (
-            <tr
-              key={keyExtractor(item, idx)}
-              className="hover:bg-gray-50 transition-colors"
-            >
+            <tr key={keyExtractor(item, idx)} className="hover:bg-gray-50 transition-colors">
               {columns.map((col) => (
                 <td
                   key={col.key}

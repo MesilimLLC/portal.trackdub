@@ -13,7 +13,9 @@ export function UsageChart({ data, className = "" }: UsageChartProps) {
   if (data.length === 0) {
     return (
       <div className={`flex items-center justify-center py-10 ${className}`}>
-        <p className="font-mono text-xs" style={{ color: "#8a8a82" }}>No usage data for this period</p>
+        <p className="font-mono text-xs" style={{ color: "#8a8a82" }}>
+          No usage data for this period
+        </p>
       </div>
     );
   }
@@ -39,20 +41,38 @@ export function UsageChart({ data, className = "" }: UsageChartProps) {
           </text>
 
           {/* Top grid line */}
-          <line x1="0" y1="14" x2={chartWidth} y2="14" stroke="#e0dbd2" strokeWidth="0.5" strokeDasharray="4 2" />
+          <line
+            x1="0"
+            y1="14"
+            x2={chartWidth}
+            y2="14"
+            stroke="#e0dbd2"
+            strokeWidth="0.5"
+            strokeDasharray="4 2"
+          />
 
           {/* Bars — square, copper */}
           {data.map((point, index) => {
-            const barHeight = maxMinutes > 0 ? (point.minutes / maxMinutes) * (chartHeight - 20) : 0;
+            const barHeight =
+              maxMinutes > 0 ? (point.minutes / maxMinutes) * (chartHeight - 20) : 0;
             const x = index * (barWidth + barGap);
             const y = chartHeight - barHeight;
             return (
               <g key={point.date}>
                 <rect x={x} y={y} width={barWidth} height={barHeight} fill="#c17f3a">
-                  <title>{formatDate(point.date)}: {point.minutes} min</title>
+                  <title>
+                    {formatDate(point.date)}: {point.minutes} min
+                  </title>
                 </rect>
                 {shouldShowLabel(index, data.length) && (
-                  <text x={x + barWidth / 2} y={chartHeight + 16} textAnchor="middle" fill="#a0998e" fontSize="9" aria-hidden="true">
+                  <text
+                    x={x + barWidth / 2}
+                    y={chartHeight + 16}
+                    textAnchor="middle"
+                    fill="#a0998e"
+                    fontSize="9"
+                    aria-hidden="true"
+                  >
                     {formatShortDate(point.date)}
                   </text>
                 )}
@@ -61,7 +81,14 @@ export function UsageChart({ data, className = "" }: UsageChartProps) {
           })}
 
           {/* Baseline */}
-          <line x1="0" y1={chartHeight} x2={chartWidth} y2={chartHeight} stroke="#c0b8ac" strokeWidth="1" />
+          <line
+            x1="0"
+            y1={chartHeight}
+            x2={chartWidth}
+            y2={chartHeight}
+            stroke="#c0b8ac"
+            strokeWidth="1"
+          />
         </svg>
       </div>
     </div>

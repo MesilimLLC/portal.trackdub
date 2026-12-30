@@ -47,8 +47,7 @@ export interface UpdateWebhookRequest {
 export const webhookKeys = {
   all: ["webhooks"] as const,
   list: () => [...webhookKeys.all, "list"] as const,
-  deliveries: (webhookId: string) =>
-    [...webhookKeys.all, "deliveries", webhookId] as const,
+  deliveries: (webhookId: string) => [...webhookKeys.all, "deliveries", webhookId] as const,
 };
 
 // ── Fetchers ─────────────────────────────────────────────────────────────────
@@ -57,23 +56,24 @@ async function fetchWebhooks(): Promise<WebhookRegistration[]> {
   const { data, error } = await api.GET("/api/webhooks");
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to fetch webhooks",
+      (error as unknown as { message?: string })?.message ?? "Failed to fetch webhooks",
     );
   }
   return data as unknown as WebhookRegistration[];
 }
 
-async function registerWebhook(
-  body: RegisterWebhookRequest,
-): Promise<WebhookRegistration> {
+async function registerWebhook(body: RegisterWebhookRequest): Promise<WebhookRegistration> {
   const result = await api.POST("/api/webhooks", {
     body,
   });
   const { data, error } = result;
   const response = result.response as Response;
   if (error) {
-    const errorBody = (error as unknown) as { message?: string; title?: string; errors?: Record<string, string[]> };
+    const errorBody = error as unknown as {
+      message?: string;
+      title?: string;
+      errors?: Record<string, string[]>;
+    };
     if (response.status === 409) {
       throw new ApiError(
         errorBody?.message ?? errorBody?.title ?? "Registration limit reached or duplicate URL",
@@ -109,7 +109,11 @@ async function updateWebhook({
   const { data, error } = result;
   const response = result.response as Response;
   if (error) {
-    const errorBody = (error as unknown) as { message?: string; title?: string; errors?: Record<string, string[]> };
+    const errorBody = error as unknown as {
+      message?: string;
+      title?: string;
+      errors?: Record<string, string[]>;
+    };
     if (response.status === 400) {
       throw new ApiError(
         errorBody?.message ?? errorBody?.title ?? "Validation error",
@@ -131,8 +135,7 @@ async function deleteWebhook(id: string): Promise<void> {
   });
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to delete webhook",
+      (error as unknown as { message?: string })?.message ?? "Failed to delete webhook",
     );
   }
 }
@@ -153,8 +156,7 @@ async function fetchDeliveries({
   });
   if (error) {
     throw new Error(
-      ((error as unknown) as { message?: string })?.message ??
-        "Failed to fetch delivery history",
+      (error as unknown as { message?: string })?.message ?? "Failed to fetch delivery history",
     );
   }
   return data as unknown as DeliveryHistoryResponse;
@@ -223,9 +225,8 @@ export function useDeleteWebhook() {
   return useMutation({
     mutationFn: deleteWebhook,
     onSuccess: (_data, id) => {
-      queryClient.setQueryData<WebhookRegistration[]>(
-        webhookKeys.list(),
-        (old) => (old ? old.filter((wh) => wh.id !== id) : []),
+      queryClient.setQueryData<WebhookRegistration[]>(webhookKeys.list(), (old) =>
+        old ? old.filter((wh) => wh.id !== id) : [],
       );
     },
   });
@@ -238,8 +239,7 @@ export function useDeleteWebhook() {
 export function useDeliveryHistory(webhookId: string, enabled = true) {
   return useInfiniteQuery({
     queryKey: webhookKeys.deliveries(webhookId),
-    queryFn: ({ pageParam }) =>
-      fetchDeliveries({ webhookId, cursor: pageParam }),
+    queryFn: ({ pageParam }) => fetchDeliveries({ webhookId, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled,

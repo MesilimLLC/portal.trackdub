@@ -7,11 +7,7 @@ import {
   type ApiError,
 } from "@/api/hooks/useWebhooks";
 
-const ALLOWED_EVENT_TYPES = [
-  "job.completed",
-  "job.failed",
-  "subscription.updated",
-] as const;
+const ALLOWED_EVENT_TYPES = ["job.completed", "job.failed", "subscription.updated"] as const;
 
 interface WebhookFormProps {
   /** If provided, the form operates in edit mode with pre-filled values. */
@@ -34,9 +30,7 @@ export function WebhookForm({ webhook, onClose }: WebhookFormProps) {
   const isEditMode = !!webhook;
 
   const [url, setUrl] = useState(webhook?.url ?? "");
-  const [eventTypes, setEventTypes] = useState<string[]>(
-    webhook?.eventTypes ?? [],
-  );
+  const [eventTypes, setEventTypes] = useState<string[]>(webhook?.eventTypes ?? []);
   const [enabled, setEnabled] = useState(webhook?.enabled ?? true);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -54,9 +48,7 @@ export function WebhookForm({ webhook, onClose }: WebhookFormProps) {
 
   const handleEventTypeToggle = useCallback((eventType: string) => {
     setEventTypes((prev) =>
-      prev.includes(eventType)
-        ? prev.filter((t) => t !== eventType)
-        : [...prev, eventType],
+      prev.includes(eventType) ? prev.filter((t) => t !== eventType) : [...prev, eventType],
     );
   }, []);
 
@@ -128,10 +120,7 @@ export function WebhookForm({ webhook, onClose }: WebhookFormProps) {
 
       {/* URL input */}
       <div className="mb-4">
-        <label
-          htmlFor="webhook-url"
-          className="mb-1 block text-sm font-medium text-gray-700"
-        >
+        <label htmlFor="webhook-url" className="mb-1 block text-sm font-medium text-gray-700">
           Webhook URL
         </label>
         <input
@@ -154,15 +143,10 @@ export function WebhookForm({ webhook, onClose }: WebhookFormProps) {
 
       {/* Event type checkboxes */}
       <fieldset className="mb-4">
-        <legend className="mb-2 text-sm font-medium text-gray-700">
-          Event Types
-        </legend>
+        <legend className="mb-2 text-sm font-medium text-gray-700">Event Types</legend>
         <div className="space-y-2">
           {ALLOWED_EVENT_TYPES.map((eventType) => (
-            <label
-              key={eventType}
-              className="flex items-center gap-2 text-sm text-gray-700"
-            >
+            <label key={eventType} className="flex items-center gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
                 checked={eventTypes.includes(eventType)}
@@ -174,9 +158,7 @@ export function WebhookForm({ webhook, onClose }: WebhookFormProps) {
           ))}
         </div>
         {fieldErrors.eventTypes && (
-          <p className="mt-1 text-xs text-red-600">
-            {fieldErrors.eventTypes[0]}
-          </p>
+          <p className="mt-1 text-xs text-red-600">{fieldErrors.eventTypes[0]}</p>
         )}
       </fieldset>
 
@@ -197,22 +179,10 @@ export function WebhookForm({ webhook, onClose }: WebhookFormProps) {
 
       {/* Actions */}
       <div className="flex gap-2">
-        <Button
-          type="submit"
-          variant="primary"
-          size="sm"
-          loading={isPending}
-          disabled={isPending}
-        >
+        <Button type="submit" variant="primary" size="sm" loading={isPending} disabled={isPending}>
           {isEditMode ? "Save Changes" : "Register"}
         </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={onClose}
-          disabled={isPending}
-        >
+        <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={isPending}>
           Cancel
         </Button>
       </div>

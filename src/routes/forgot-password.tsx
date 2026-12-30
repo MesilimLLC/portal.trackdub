@@ -12,7 +12,10 @@ export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
       { title: "Forgot password — Trackdub Portal" },
-      { name: "description", content: "Request a password reset for your Trackdub portal account." },
+      {
+        name: "description",
+        content: "Request a password reset for your Trackdub portal account.",
+      },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -80,7 +83,10 @@ function ForgotPasswordPage() {
               <Button type="submit" className="w-full" disabled={status === "submitting"}>
                 {status === "submitting" ? "Sending…" : "Send reset link"}
               </Button>
-              <a href="/login" className="block text-center text-sm text-muted-foreground hover:text-foreground">
+              <a
+                href="/login"
+                className="block text-center text-sm text-muted-foreground hover:text-foreground"
+              >
                 Back to sign in
               </a>
             </form>

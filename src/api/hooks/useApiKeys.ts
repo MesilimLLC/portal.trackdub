@@ -27,10 +27,7 @@ export interface CreatedApiKey {
   plaintext: string;
 }
 
-async function apiFetch<T>(
-  path: string,
-  init: RequestInit & { errorMessage: string },
-): Promise<T> {
+async function apiFetch<T>(path: string, init: RequestInit & { errorMessage: string }): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     credentials: "include",
     headers: {

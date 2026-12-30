@@ -131,16 +131,11 @@ export function WebhooksSection() {
       {webhooks && webhooks.length > 0 ? (
         <div className="space-y-3">
           {webhooks.map((webhook) => (
-            <div
-              key={webhook.id}
-              className="rounded-md border border-gray-200 bg-white p-4"
-            >
+            <div key={webhook.id} className="rounded-md border border-gray-200 bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   {/* URL */}
-                  <p className="truncate font-mono text-sm text-gray-900">
-                    {webhook.url}
-                  </p>
+                  <p className="truncate font-mono text-sm text-gray-900">{webhook.url}</p>
 
                   {/* Event types as pills */}
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -180,11 +175,7 @@ export function WebhooksSection() {
                   >
                     {expandedWebhookId === webhook.id ? "Hide Log" : "Deliveries"}
                   </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleEditClick(webhook)}
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => handleEditClick(webhook)}>
                     Edit
                   </Button>
                   <Button
